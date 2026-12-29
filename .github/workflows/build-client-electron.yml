@@ -1,0 +1,78 @@
+name: Electron
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, v2]
+    paths: ['client-electron/**', '.github/workflows/build-client-electron.yml']
+    tags: ['v*.*.*']
+  pull_request:
+    paths: ['client-electron/**', '.github/workflows/build-client-electron.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: client-electron
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client-electron/package-lock.json
+      - run: npm ci
+      - run: npm run build:ts
+      - name: Configure Windows signing
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          CERT: ${{ secrets.WINDOWS_CERTS }}
+        run: |
+          if ($env:CERT) {
+            $path = "$env:RUNNER_TEMP/certificate.p12"
+            [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:CERT))
+            "WIN_CSC_LINK=$path" >> $env:GITHUB_ENV
+          }
+      - run: npx electron-builder --publish never
+        env:
+          WIN_CSC_KEY_PASSWORD: ${{ env.WIN_CSC_LINK && secrets.WINDOWS_CERTS_PASSWORD || '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: electron-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            client-electron/release/*.exe
+            client-electron/release/*.blockmap
+            client-electron/release/*.AppImage
+            client-electron/release/latest*.yml
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: electron-*
+          merge-multiple: true
+          path: release
+      - name: Publish complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./client-electron/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]]
+          cd release
+          setup="Jellyplay-Electron-Client-Setup-$version.exe"
+          files=("$setup" "$setup.blockmap" "Jellyplay-Electron-Client-$version.AppImage" latest.yml latest-linux.yml)
+          for file in "${files[@]}"; do test -s "$file"; done
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --generate-notes --latest

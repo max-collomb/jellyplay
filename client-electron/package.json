@@ -1,0 +1,72 @@
+{
+  "name": "jellyplay-electron-client",
+  "version": "1.0.28",
+  "description": "Jellyplay Electron Client",
+  "main": "dist/main.js",
+  "scripts": {
+    "start": "npm run build:ts && electron .",
+    "copy-html": "npx copyfiles -u 1 src/**/*.html dist/",
+    "build:ts": "npm run copy-html && tsc",
+    "watch": "tsc -w",
+    "build": "npm run build:ts && electron-builder",
+    "release": "node scripts/release.cjs",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" --fix"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/max-collomb/jellyplay.git"
+  },
+  "author": "Votre Nom",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.15.17",
+    "@typescript-eslint/eslint-plugin": "^8.32.1",
+    "@typescript-eslint/parser": "^8.32.1",
+    "copyfiles": "^2.4.1",
+    "dotenv-cli": "^11.0.0",
+    "electron": "^36.2.0",
+    "electron-builder": "^26.0.15",
+    "eslint": "^9.27.0",
+    "typescript": "^5.8.3"
+  },
+  "@comment/electron-store": "https://stackoverflow.com/a/79537609/1767942",
+  "dependencies": {
+    "axios": "^1.9.0",
+    "electron-store": "v8.2.0",
+    "electron-updater": "^6.6.4",
+    "form-data": "^4.0.2"
+  },
+  "build": {
+    "appId": "com.jellyplay.electronclient",
+    "productName": "Jellyplay-Electron-Client",
+    "directories": {
+      "output": "release"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "max-collomb",
+        "repo": "jellyplay",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": "nsis",
+      "extraResources": [
+        "mpv-binaries/windows-x64"
+      ]
+    },
+    "nsis": {
+      "artifactName": "${productName}-Setup-${version}.${ext}",
+      "perMachine": true
+    },
+    "linux": {
+      "icon": "assets/icons",
+      "target": "AppImage",
+      "artifactName": "${productName}-${version}.${ext}",
+      "category": "AudioVideo",
+      "executableName": "jellyplay-electron-client"
+    }
+  }
+}

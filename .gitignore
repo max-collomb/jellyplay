@@ -363,3 +363,5 @@ MigrationBackup/
 .parcel-cache
 /frontend/dist/*
 /feed-proxy/*.php.cookies
+/tentative-v2-12-2026
+/tentative-v2-12-2026.zip
