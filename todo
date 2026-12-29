@@ -1,169 +1,46 @@
-- inspiration : jellyfin https://demo.jellyfin.org/stable/web/index.html
+- inspiration
+  * jellyfin https://demo.jellyfin.org/stable/web/index.html
+  * [frontend] https://www.primevideo.com/-/fr/region/eu/movie
+  * [frontend] https://demo.jellyfin.org/stable/web/#/movies.html?topParentId=f137a2dd21bbc1b99aa5c0f6bf02a805&collectionType=movies
+  * [frontend] https://watch.plex.tv/fr/movie/the-dressmaker-2015
+  * [ratingIMDB] https://github.com/voc0der/jellyfin-imdb-rating-updater
+  * [parser movies & tvshows] https://github.com/scttcper/video-filename-parser
+  * [parser tvshows] https://github.com/tregusti/episode-parser
 - doc bootstrap : https://getbootstrap.com/docs/5.1/getting-started/introduction/
 - doc react-bootstrap : https://react-bootstrap.github.io/components/alerts
 - bootstrap-icons : https://icons.getbootstrap.com
 
-- parsers :
-  * [movies & tvshows] https://github.com/scttcper/video-filename-parser
-  * [tvshows] https://github.com/tregusti/episode-parser
-
-
-V1.0
------------ MOVIES ---------------
-[x] [api] recupérer toutes les infos tmdb pour chaque film
-[x] [api] récupérer les infos (codec, langue, etc) du fichier 
-[x] [frontend] affichage détaillé d'un film
-[x] [frontend+api+client] lancement du lecteur video
-[x] [api] détecter les fichiers dans les sous-dossiers
-[x] [api] nettoyer la base après suppression d'un fichier (movies + credits)
-[x] [frontend] style des boutons
-[x] [frontend] identification (localstorage)
-[x] [client+frontend+api] enregistrer l'avancement dans un fichier par user + marque comme vu à > 90% + affichage progression dans fiche film
-[x] [client] reprendre le film
-[x] [frontend+api] marquer un film comme "vu" ou "pas intéressé"
-[x] [frontend] filter selon audience
-[x] [frontend+api] corriger l'audience d'un film
-[x] [frontend+api] corriger l'identification d'un film
-[x] [frontend+api] renommer un fichier
-[x] [frontend+api] supprimer un fichier
-[x] [frontend] tri des films (alpha ^v, année ^v, ajout ^v)
-[x] [frontend] lazy loading des images
-[x] [frontend] recherche de film par texte / nom de réal ou d'acteur / genre / pays
-[x] [frontend+api] utiliser le type SeenStatus pour les films
------------ TVSHOWS --------------
-[x] [api] recupérer toutes les infos tmdb pour chaque série
-[x] [api] récupérer les infos (codec, langue, etc) de chaque fichier 
-[x] [frontend] affichage détaillé d'une série : lister les saisons / épisodes
-[x] [frontend+api+client] lancement du lecteur video
-[x] [api] nettoyer la base après suppression d'un fichier ou d'un dossier (tvshow + credits)
-[x] [client+frontend+api] enregistrer l'avancement dans un fichier par user + marque comme vu à > 90% + affichage progression dans fiche épisode
-[x] [client] reprendre la lecture
-[x] [frontend+api] marquer un épisode comme "vu" 
-[x] [frontend+api] marquer une série comme "pas intéressé"
-[x] [api] récupérer audience depuis tmdb
-[x] [frontend] filter selon audience
-[x] [frontend+api] corriger l'audience d'une série
-[x] [frontend] mettre en évidence les séries avec une audience non spécifiée
-[x] [frontend] tri des séries (alpha ^v, ?? année ^v ??, ajout ^v)
-[x] [frontend] lazy loading des images
-[x] [frontend] recherche de série par texte
-[x] [frontend+api] corriger l'identification d'une série
-[x] [frontend] lecture d'une série : déterminer automatiquement l'épisode à lire
-[x] [frontend] ouvrir une fiche série sur le bon onglet "saison" en fonction de l'avancement
-[x] ranger les séries en 3 catégories anime, série, émission
-[x] nombre d'épisodes en dessous du nom de la saison
------------ HOME -----------------
-[x] [frontend] refactoring movie-card et movie-details pour utilisation depuis la home
-[x] [frontend] refactoring tvshow-card et tvshow-details pour utilisation depuis la home
-[x] [frontend] affichage des détails d'un film depuis la home
-[x] [frontend] affichage des détails d'une série depuis la home
-[x] [frontend] refactoring : factoriser le rendu des crédits dans un fichier credit-card.tsx
-[x] [frontend] liste des lectures en cours (films + séries)
-[x] [frontend] Nouveautés (films)
-[x] [frontend] Nouveautés (séries)
-[x] [frontend] scroll horizontal sur les nouveautés séries et films
-[x] [frontend+api] Lancer un scan manuel pour détecter les nouveautés
------------ STABILISATION ---------------
-[x] ne pas planter l'api lorsqu'il y a une erreur d'identification / de téléchargement d'un film / d'une série
-[x] renommer les dossiers "[émission]" et "[anime]"
-[x] tester sur la collection complète
-[x] [BUG frontend] corriger les métadonnées ne fonctionne pas sur les séries
-[x] conserver le scroll lors de l'ouverture / de la fermeture de la page de détails d'un film ou d'une série
-[x] eviter les erreurs 404 lorsque pas de poster (comme pour les acteurs : image par défaut)
-[x] [frontend] voir les noms de fichiers dans le (i) des épisodes
-[x] [frontend] X en position fixed pour pouvoir fermer même si la page est scrollée
-[x] [BUG frontend] .media-card > .lang ne pas afficher si vide. idem pour l'année si -1
-[x] [BUG frontend] si film / série non identifié(e) => utiliser le nom de fichier / de dossier
-[x] [BUG frontend] ordre des saisons (ex : candice renoir ou His dark materials)
-[x] [BUG frontend] aucune saison sélectionnée sur Violet Evergarden 
-[x] [BUG api] identification Black mirror s01e02 étrange
-[x] [BUG frontend] l'ordre dans ajouts récent ne semble pas fonctionner
-[x] [BUG frontend] la largeur des .media-card n'est pas adaptative sur la home (sans .flex-wrap)
-[x] [BUG frontend] VFF+VFQ+VOST trop long si taille de vignette mini
-[x] passage sur l'onglet films un peu long. Tenter des optimisations (lazy, virtual, ???)
-[x] ajouter une date min dans DbUser permettant de filtrer tous les films/séries dont created/createdMax inférieurs à cette date sur la home
-[x] ordre par défaut de la page film incorrect
-[x] [BUG frontend] changer l'ordre en vue films ne s'applique pas lorsqu'on va dans les séries et vice-versa
-[x] [BUG api] trop d'erreur dans l'identification des films (video-filename-parser à remplacer ?)
-[x] tri alphabétique : retirer les accents (les à et ô se retrouvent en fin de liste)
-[x] ajouter un tri par nom de fichier afin que les collections soient en groupe
-[x] films mal identifié => idxxx
-[x] [BUG] si on renomme un fichier depuis l'appli, il le detecte comme un nouveau fichier au prochain scan. Lié : si on renomme un fichier avant de modifier ses metadata, ça ne fonctionne pas... LokiJs permet-il de modifier une clé primaire ?
-[x] comment gérer les épisodes de tintin ? marqueur qui dit de ne pas identifier les épisodes ?
-[x] reprendre le visionnage d'une série à l'épisode suivant
-[x] rafraichissement auto des pages (de la home principalement)
------------ DEPLOY ---------------
-[x] [api] déployer sur le nas (https://github.com/StephanThierry/nodejs4synologynas)
-[x] [client] changer URL (127.0.0.1 => 192.168.0.99)
-[x] [client] définir une icone
-[x] effectuer des sauvegardes quotidiennes de la BDD
-[x] série en mode portrait (??) // ou alors film en mode paysage dans "En cours" et le tout plus petit
-[x] pouvoir marquer un ancien film comme à voir
-[x] pouvoir marquer une saison entière comme vue
-[x] afficher les animes avant les séries pour Thomas
-
-V1.1
-[x] Accès direct à "Scanner la bibliothèque" + refresh auto
-[x] [frontend] recherche de gens (réal, acteur, ect.)
-[x] [frontend/api] nom de réal / auteur / casting cliquable pour effectuer une recherche
-[x] [frontend] back de la souris pour fermer une fiche de film/série
-[x] [frontend] refresh après setPosition
-[x] revoir la méthode de suppression des images lors de la disparition d'un fichier. Exemple : renommage d'un fichier (épisode) => reconnaissance auto puis téléchargement du still puis suppression du still => lien image cassé. Solution 1 : détecter les fichiers supprimés avant de détecter les nouveaux fichiers. Solution 2 : passe globale sur toutes les images pour supprimer celles qui ne sont pas référencées en BDD en fin de process plutôt que de supprimer les images au fur et à mesure
-[x] [api] supprimer les images qui ne sont pas référencées (movies/tvshows/credits)
-[x] [frontend/api] recommandation dans fiche film (tmdb via api)
-[x] afficher la fiche descriptive d'un film non possédé (fetch depuis tmdb)
-[x] recommandation : effectuer immédiatement 2 requêtes (et supprimer "plus") + trier les films possédés en début de liste séparés du reste par un <hr>
-[x] conserver l'onglet actif (casting / recommandation) dans l'URL
-[x] onglet bande annonce + lecture avec mpv
-    https://youtube.googleapis.com/youtube/v3/search?part=snippet&q=bande%20annonce%20titre_du_film&key=[API_KEY]
-    https://console.cloud.google.com/apis/credentials?project=jellyplay&supportedpurview=project
-[x] refactoring avec un objet Context global
-[x] ajout ESLint + traiter tous les avertissements
-[x] fiche descriptive d'une personne (acteur / réal) : fetch from tmdp + liste de film (local) + liste de films non possédés
-[x] fiche descriptive d'une série non possédée
-[x] recommandation série
-[x] UI fiche série : x => <- et alignement poster
-[x] recherche externe tmdb via api (nécessite de créer une page résultat de recherche au lieu de se contenter de filtrer les films et les séries)
-[x] ajouter à ma liste d'envie + voir la liste + supprimer de la liste + voir les demandes en tant qu'admin
-[x] bug : aller sur une page /tmdb/person/id, puis faire une recherche d'une autre personne puis cliquer dessus => reste sur la page de la première personne
-[x] généraliser la sauvegarde / restauration du scroll (movie-details, tvshow-details, tmdb-movie-details, tmdb-tvshow-details, tmdb-person)
-[x] ajouter un btn "rafraîchir" pour recharger les données TMDB d'un film / d'une série / d'un épisode
-
-[x] [api] intégration du script de téléchargement depuis la seedbox
-[x] [frontend/api] importer les fichiers depuis \\192.168.0.99\share\download
-[x] pastilles sur l'onglet nouveautés
-[x] onglet nouveautés : ajouter les tendances tmdb
-[x] onglet nouveautés : ajouter les RSS ygg + envoi torrent vers seedbox
-[x] fiche film non possédé : nouvel onglet avec recherche ygg + téléchargement
-[x] onglet nouveautés : choix torrent du jour / de la semaine / du mois
-[x] onglet nouveautés : choix tendances tmdb du jour / de la semaine
-[x] recherche dans les catégories films ou animation selon le type de long métrage
-[x] fiche film non possédé : afficher les dates de sortie ciné / dvd
-[x] onglet nouveautés : suivi des téléchargements rutorrent
-[x] onglet nouveautés : pouvoir supprimer un torrent de la seedbox
-[x] séparer l'onglet "nouveautés" en 2 onglets "tendances" et "téléchargements"
-[x] afficher l'espace disque disponible sur la seedbox et sur le nas
-[x] Ajouter utilisateur Monique + ignorer les nouveautés
-[x] système de téléchargement auto des épisodes de séries avec rss ygg + expression régulière
-[x] bandes annonces : ouvrir navigateur externe (+ supprimer yt-dlp.exe)
-[x] serie : pas intéressé => manque le refresh
-[x] importer plusieurs épisodes d'une même série par lot
-[x] Disposer d'un rating sur les films et les séries
-[x] onglet téléchargement : précharger une suggestion d'identification pour importer en un clic
-[x] onglet téléchargement : pouvoir lire un fichier vidéo sans l'importer
-[x] onglet téléchargement : précharger la classification (audience) et imposer la saisie si inconnue avant l'import
-[x] fiche série non possédée : nouvel onglet avec recherche ygg + téléchargement
-[x] recherche série non possédée : gérer séries et séries animé selon le genre
-[x] lire les fichiers vidéo via http et non via samba (https://github.com/fastify/send)
-[x] changement d'utilisateur via l'application C#
-[x] supprimer le clic que un fichier téléchargé mais pas encore importé
-[ ] mise à jour de l'application possible depuis l'extérieur (clickonce via http, ou changer complétement de mécanisme)
-
-[ ] intégrer les spéctacles / concerts
-[ ] comment gérer "Flo + Max" et "En famille" ? voir en pastille les autres utilisateurs qui veulent voir une vidéo ?
+V2.0
+[ ] Fusionner les dépôts `jellyplay` et `jellyplay-client`
+[ ] Faire fonctionner `browser://` hors Electron
+[ ] [api] Modernisation des dépendances (bump dernières versions)
+[ ] [frontend] Modernisation des dépendances (bump dernière version)
+[ ] Abandon de npm pour pnpm
+[ ] Nouveau dossier `shared` avec les contracts / codes communs à `api` et `frontend`
+[ ] De vrais compte utilisateur avec un mot de passe par utilisateur
+[ ] [frontend] Meilleur gestion du scroll au retour arrière (utilisation )
 [ ] [frontend] navigation avec les flèches du clavier + entrée + back
 [ ] [frontend] améliorer l'affichage sur mobile
+[ ] Suppression YGG
+[ ] Intégration Seerr / Sonarr / Radarr à étudier
+[ ] Afficher plus de détails sur un épisode de série (invités ?)
+[ ] Rechargement auto des métadonnées d'un film / d'une série si plus vielles que 30j ou date inexistante
+[ ] Modernisation visuelle
+
+[ ] Navigation hors ligne avec cache du catalogue côté client OU mode dégradé intégré au client Electron
+[ ] "Copier en local" un film / une saison et "Copier et lire" (option)
+[ ] Si lecture et que heure de fin > 23h30, proposer de copier 
+[ ] Liste des fichiers copiés en local + "supprimer"
+[ ] Conservation des progressions sur fichers locaux hors ligne + synchro au retour en ligne
+
+Ideas
+
+[ ] Inclure ratings IMDB (https://github.com/voc0der/jellyfin-imdb-rating-updater)
+[ ] Mettre en place un VPN + installer client sur les différents portables + téléphones
+[ ] Migrer la BDD vers SQLite
+[ ] intégrer les spéctacles / concerts
+[ ] comment gérer "Flo + Max" et "En famille" ? voir en pastille les autres utilisateurs qui veulent voir une vidéo ?
 [ ] suppression collaborative (admin demande l'autorisation de supprimer ? validation par tous les membres ?)
 [ ] suppression d'une série (ou d'une saison)
+[ ] client android (mpv et intent : https://github.com/mpv-android/mpv-android/issues/366)
 
-// document.location.href = "http://127.0.0.1:3000/frontend/index.html"
