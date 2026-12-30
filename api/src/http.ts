@@ -15,14 +15,13 @@ const stat = util.promisify(fs.stat);
 export const server: FastifyInstance = Fastify({});
 
 export const startHttp = async (rootPath: string, catalog: Catalog) => {
-  console.log("startHttp begin");
+  console.log('startHttp begin');
   try {
-
     await server.register(fastifyBasicAuth, {
-      validate: function (username, password, _req, _reply, done) {
+      validate(username, password, _req, _reply, done) {
         const users = catalog.tables.users?.find();
         if (users) {
-          for (var user of users) {
+          for (const user of users) {
             if (username === user.name && password === global.config.auth) {
               done();
               return;
@@ -31,15 +30,15 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
         }
         done(new Error('Unauthorized'));
       },
-      authenticate: true
+      authenticate: true,
     });
 
     server.after(() => {
       // GeoBlocking
       server.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
-        const ip = request.ip; // Get client IP address
+        const { ip } = request; // Get client IP address
         // Allow localhost and local network IPs
-        if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('192.168.') || ip.startsWith('10.') || ip.startsWith('fe80:') /* link-local IPv6 addresses*/) {
+        if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('192.168.') || ip.startsWith('10.') || ip.startsWith('fe80:') /* link-local IPv6 addresses */) {
           return; // Allow the request to continue
         }
         const geo = geoip.lookup(ip); // Look up geography information for the IP
@@ -47,7 +46,7 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
           return reply.code(403).send({ error: 'Access denied', message: 'Access denied' });
         }
       });
-      server.addHook('onRequest', server.basicAuth);
+      //server.addHook('onRequest', server.basicAuth);
     });
 
     // route /frontend => ressources statiques
@@ -65,23 +64,23 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
     });
 
     // route /jellyplay-client => ressources statiques
-    await server.register(fastifyStatic, {
-      root: process.platform == 'win32' ? 'X:\\media\\jellyplay-client' : '/volume1/share/media/jellyplay-client',
-      prefix: '/jellyplay-client',
-      decorateReply: false,
-    });
+    // await server.register(fastifyStatic, {
+    //   root: process.platform == 'win32' ? 'X:\\media\\jellyplay-client' : '/volume1/share/media/jellyplay-client',
+    //   prefix: '/jellyplay-client',
+    //   decorateReply: false,
+    // });
 
     // /favicon.ico
     await server.register(fastifyFavicon, { path: path.join(rootPath, 'dist'), name: 'favicon.ico' });
-    
+
     // Register content type parser for raw bodies (fallback for binary files)
     server.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, done) => { done(null, body); });
 
     // Register multipart content parser with options to accept torrent files
-    await server.register(fastifyMultipart, { limits: { fileSize: 50 * 1024 * 1024 /* 50MB limit */ }, });
+    await server.register(fastifyMultipart, { limits: { fileSize: 50 * 1024 * 1024 /* 50MB limit */ } });
 
     server.get('/files/:type/*', async (request: FastifyRequest, reply: FastifyReply) => {
-      const type: string = (request.params as any).type;
+      const { type } = request.params as any;
       const filename: string = (request.params as any)['*'];
       // Input validation
       if (typeof type !== 'string' || (type !== 'movie' && type !== 'tvshow')) {
@@ -110,7 +109,7 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
         const fileSize = stats.size;
 
         // Parse Range header
-        const range = request.headers.range;
+        const { range } = request.headers;
 
         if (!range) {
           // No range requested, send entire file
@@ -177,7 +176,7 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
     server.get('/catalog/downloads/seedbox_list', catalog.getTorrentList.bind(catalog));
     server.get('/catalog/downloads/seedbox_filters', catalog.getTorrentFilters.bind(catalog));
     server.get('/catalog/downloads/quotas', catalog.getQuotas.bind(catalog));
-    
+
     server.post('/ygg/download', catalog.addTorrentFileToSeedbox.bind(catalog));
 
     server.post('/catalog/movie/set_status', catalog.setMovieStatus.bind(catalog));
@@ -207,10 +206,9 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
     // const address = server.server.address();
     // const port = typeof address === 'string' ? address : address?.port;
   } catch (err) {
-    console.log("error", err);
+    console.log('error', err);
     server.log.error(err);
     process.exit(1);
   }
-  console.log("startHttp end");
-}
-
+  console.log('startHttp end');
+};

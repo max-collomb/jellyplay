@@ -1,63 +1,64 @@
 import path from 'path';
-import { createWriteStream, statSync, existsSync, promises as fsPromises } from 'fs';
+import {
+  createWriteStream, statSync, existsSync, promises as fsPromises,
+} from 'fs';
 import * as https from 'https';
-
 
 import { filenameParse, ParsedShow } from '@ctrl/video-filename-parser';
 import { MovieDb } from 'moviedb-promise';
 import MediaInfoFactory from 'mediainfo.js';
-import type { MediaInfo, ReadChunkFunc, Result as MediaInfoResult } from 'mediainfo.js'
+import type { MediaInfo, ReadChunkFunc, Result as MediaInfoResult } from 'mediainfo.js';
 
-import { DbMovie, DbTvshow, DbCredit, Episode, FileInfo, ExtractedMovieInfos, Season } from './types';
+import {
+  DbMovie, DbTvshow, DbCredit, Episode, FileInfo, ExtractedMovieInfos, Season,
+} from './types';
 import { getMovieAudiences, getTvshowAudiences } from './audience';
 
 // https://github.com/grantholle/moviedb-promise pour l'api TMDB
 
 // https://gitlab.com/demsking/image-downloader/-/blob/main/lib/request.js
-const downloadImage = async (url: string, dest: string): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    if (existsSync(dest)) {
-      resolve(dest);
-      return;
-    }
-    https
-      .get(url, {}, (res) => {
-        if (res.statusCode !== 200) {
-          // Consume response data to free up memory
-          res.resume();
-          reject(new Error('Request Failed.\n' +
-                           `Status Code: ${res.statusCode}`));
-          return;
-        }
+const downloadImage = async (url: string, dest: string): Promise<string> => new Promise((resolve, reject) => {
+  if (existsSync(dest)) {
+    resolve(dest);
+    return;
+  }
+  https
+    .get(url, {}, (res) => {
+      if (res.statusCode !== 200) {
+        // Consume response data to free up memory
+        res.resume();
+        reject(new Error('Request Failed.\n'
+                           + `Status Code: ${res.statusCode}`));
+        return;
+      }
 
-        res.pipe(createWriteStream(dest))
-          .on('error', reject)
-          .once('close', () => resolve(dest));
-      })
-      .on('timeout', () => reject(new Error("TimeoutError")))
-      .on('error', reject);
-  });
-};
+      res.pipe(createWriteStream(dest))
+        .on('error', reject)
+        .once('close', () => resolve(dest));
+    })
+    .on('timeout', () => reject(new Error('TimeoutError')))
+    .on('error', reject);
+});
 
-export const extractMovieTitle = function(filename: string): ExtractedMovieInfos {
+export const extractMovieTitle = function (filename: string): ExtractedMovieInfos {
   filename = filename.split(path.sep).pop() || filename;
   const yearExecArray: RegExpExecArray|null = /\(([0-9]+)\)/.exec(filename);
   const idExecArray: RegExpExecArray|null = /\[.*id([0-9]+).*\]/.exec(filename);
   return {
-    title: filename .replace(/\s*\[.*?\]\s*/g, '')
-                    .replace(/\s*\(.*?\)\s*/g, '')
-                    .replace(/\.(avi|mkv|mp4|m4p|m4v|mpg|mpeg|mp2|mpe|mpv|wmv)/ig, '')
-                    .normalize("NFD")
-                    .replace(/[\u0300-\u036f]/g, "")
-                    .toLowerCase(),
+    title: filename.replace(/\s*\[.*?\]\s*/g, '')
+      .replace(/\s*\(.*?\)\s*/g, '')
+      .replace(/\.(avi|mkv|mp4|m4p|m4v|mpg|mpeg|mp2|mpe|mpv|wmv)/ig, '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase(),
     year: (yearExecArray)
-            ? yearExecArray[1]
-            : null,
+      ? yearExecArray[1]
+      : null,
     tmdbid: (idExecArray)
-              ? parseFloat(idExecArray[1])
-              : null,
+      ? parseFloat(idExecArray[1])
+      : null,
   };
-}
+};
 
 export const mediaInfo = async (media: DbMovie | Episode | FileInfo, filename: string, log: (msg: string) => void): Promise<MediaInfoResult> => {
   let fileHandle: fsPromises.FileHandle | undefined;
@@ -69,12 +70,12 @@ export const mediaInfo = async (media: DbMovie | Episode | FileInfo, filename: s
     const buffer = new Uint8Array(size);
     await (fileHandle as fsPromises.FileHandle).read(buffer, 0, size, offset);
     return buffer;
-  }
+  };
 
   try {
     fileHandle = await fsPromises.open(filename, 'r');
     fileSize = (await fileHandle.stat()).size;
-    mediainfo = await MediaInfoFactory({ format: "JSON", coverData: false, full: false });
+    mediainfo = await MediaInfoFactory({ format: 'JSON', coverData: false, full: false });
     if (mediainfo === undefined) {
       log('Failed to initialize MediaInfo');
     }
@@ -82,11 +83,11 @@ export const mediaInfo = async (media: DbMovie | Episode | FileInfo, filename: s
     media.created = statSync(filename).birthtime.getTime();
     media.audio = [];
     media.subtitles = [];
-    if (existsSync(filename + '.srt')) {
+    if (existsSync(`${filename}.srt`)) {
       media.subtitles.push('SRT');
     }
     if ((mediaInfoResult as any).media?.track?.length) {
-      for (let track of (mediaInfoResult as any).media.track) {
+      for (const track of (mediaInfoResult as any).media.track) {
         switch (track['@type']) {
           case 'General':
             media.filesize = track.FileSize;
@@ -96,14 +97,14 @@ export const mediaInfo = async (media: DbMovie | Episode | FileInfo, filename: s
             media.video = {
               width: track.Width,
               height: track.Height,
-              codec: track.Format || track.CodecId || track.Encoded_Library_Name || "",
+              codec: track.Format || track.CodecId || track.Encoded_Library_Name || '',
             };
             break;
           case 'Audio':
             media.audio.push({
-              ch: track.Channels || track.Channel || "",
-              codec: track.Title || track.Format || "",
-              lang: track.Language || "",
+              ch: track.Channels || track.Channel || '',
+              codec: track.Title || track.Format || '',
+              lang: track.Language || '',
             });
             break;
           case 'Text':
@@ -124,9 +125,13 @@ export const mediaInfo = async (media: DbMovie | Episode | FileInfo, filename: s
 
 export class TmdbClient {
   movieDb: MovieDb;
+
   lang: string;
+
   imagePath: string;
-  baseUrl: string = "https://image.tmdb.org/t/p/";
+
+  baseUrl: string = 'https://image.tmdb.org/t/p/';
+
   log: (msg: string) => void = console.log;
 
   constructor(key: string, language: string, imagePath: string, log: (msg: string) => void) {
@@ -154,9 +159,9 @@ export class TmdbClient {
       movie.year = parseFloat(movieInfo.release_date);
     }
     movie.tmdbid = movieInfo.id || -1;
-    movie.title = movieInfo.title || "";
-    movie.originalTitle = movieInfo.original_title || "";
-    movie.synopsys = movieInfo.overview || "";
+    movie.title = movieInfo.title || '';
+    movie.originalTitle = movieInfo.original_title || '';
+    movie.synopsys = movieInfo.overview || '';
     if (movieInfo.id) {
       const credit = await this.movieDb.movieCredits({
         id: movieInfo.id,
@@ -164,41 +169,39 @@ export class TmdbClient {
       });
       if (credit.crew) {
         for (const crew of credit.crew) {
-          if ((crew.job == "Director" || crew.job == "Writer") && crew.id && crew.name) {
-            if (crew.job == "Director") {
+          if ((crew.job == 'Director' || crew.job == 'Writer') && crew.id && crew.name) {
+            if (crew.job == 'Director') {
               if (movie.directors.length >= 5) continue;
               movie.directors.push(crew.id);
-            } else if (crew.job == "Writer") {
+            } else if (crew.job == 'Writer') {
               if (movie.writers.length >= 5) continue;
               movie.writers.push(crew.id);
             }
             credits.push({
               tmdbid: crew.id,
               name: crew.name,
-              profilePath: crew.profile_path || "",
-            })
+              profilePath: crew.profile_path || '',
+            });
           }
-        };
+        }
       }
       if (credit.cast) {
         for (const cast of credit.cast) {
           if (cast.name && cast.id) {
-            movie.cast.push({ tmdbid: cast.id, character: cast.character || "" });
+            movie.cast.push({ tmdbid: cast.id, character: cast.character || '' });
             credits.push({
               tmdbid: cast.id,
               name: cast.name,
-              profilePath: cast.profile_path || "",
+              profilePath: cast.profile_path || '',
             });
-            if (movie.cast.length >= 20)
-              break;
+            if (movie.cast.length >= 20) { break; }
           }
         }
       }
     }
     if (movieInfo.genres) {
       for (const genre of movieInfo.genres) {
-        if (genre.name)
-          movie.genres.push(genre.name);
+        if (genre.name) { movie.genres.push(genre.name); }
       }
     }
     if (movieInfo.production_countries) {
@@ -218,7 +221,7 @@ export class TmdbClient {
       this.log(`[+] downloading movie backdrop w1280${movieInfo.backdrop_path}`);
       await downloadImage(
         `${this.baseUrl}w1280${movieInfo.backdrop_path}`,
-        path.join(this.imagePath, 'backdrops_w1280', movieInfo.backdrop_path)
+        path.join(this.imagePath, 'backdrops_w1280', movieInfo.backdrop_path),
       );
       movie.backdropPath = movieInfo.backdrop_path;
     }
@@ -226,12 +229,12 @@ export class TmdbClient {
       this.log(`[+] downloading movie poster w780${movieInfo.poster_path}`);
       await downloadImage(
         `${this.baseUrl}w780${movieInfo.poster_path}`,
-        path.join(this.imagePath, 'posters_w780', movieInfo.poster_path)
+        path.join(this.imagePath, 'posters_w780', movieInfo.poster_path),
       );
       this.log(`[+] downloading movie poster w342${movieInfo.poster_path}`);
       await downloadImage(
         `${this.baseUrl}w342${movieInfo.poster_path}`,
-        path.join(this.imagePath, 'posters_w342', movieInfo.poster_path)
+        path.join(this.imagePath, 'posters_w342', movieInfo.poster_path),
       );
       movie.posterPath = movieInfo.poster_path;
     }
@@ -241,7 +244,7 @@ export class TmdbClient {
   public async autoIdentifyMovie(movie: DbMovie): Promise<DbCredit[]> {
     const data: ExtractedMovieInfos = extractMovieTitle(movie.filename);
     let id: number|null = data.tmdbid;
-    if (! id) {
+    if (!id) {
       const response = await this.movieDb.searchMovie({
         language: this.lang,
         query: data.title,
@@ -249,7 +252,7 @@ export class TmdbClient {
       });
       if (response.results?.length && response.results[0].id) {
         id = response.results[0].id;
-      }      
+      }
     }
     if (id) {
       movie.tmdbid = id;
@@ -267,13 +270,12 @@ export class TmdbClient {
     });
     // console.log("tvshowInfo", tvshowInfo);
     tvshow.tmdbid = tvshowInfo.id || -1;
-    tvshow.title = tvshowInfo.name || "";
-    tvshow.originalTitle = tvshowInfo.original_name || "";
-    tvshow.synopsys = tvshowInfo.overview || "";
+    tvshow.title = tvshowInfo.name || '';
+    tvshow.originalTitle = tvshowInfo.original_name || '';
+    tvshow.synopsys = tvshowInfo.overview || '';
     if (tvshowInfo.genres) {
       for (const genre of tvshowInfo.genres) {
-        if (genre.name)
-          tvshow.genres.push(genre.name);
+        if (genre.name) { tvshow.genres.push(genre.name); }
       }
     }
     if (tvshowInfo.origin_country) {
@@ -291,12 +293,12 @@ export class TmdbClient {
       this.log(`[+] downloading tvshow backdrop w1280${tvshowInfo.backdrop_path}`);
       await downloadImage(
         `${this.baseUrl}w1280${tvshowInfo.backdrop_path}`,
-        path.join(this.imagePath, 'backdrops_w1280', tvshowInfo.backdrop_path)
+        path.join(this.imagePath, 'backdrops_w1280', tvshowInfo.backdrop_path),
       );
       this.log(`[+] downloading tvshow backdrop w1780${tvshowInfo.backdrop_path}`);
       await downloadImage(
         `${this.baseUrl}w780${tvshowInfo.backdrop_path}`,
-        path.join(this.imagePath, 'backdrops_w780', tvshowInfo.backdrop_path)
+        path.join(this.imagePath, 'backdrops_w780', tvshowInfo.backdrop_path),
       );
       tvshow.backdropPath = tvshowInfo.backdrop_path;
     }
@@ -304,12 +306,12 @@ export class TmdbClient {
       this.log(`[+] downloading tvshow poster w780${tvshowInfo.poster_path}`);
       await downloadImage(
         `${this.baseUrl}w780${tvshowInfo.poster_path}`,
-        path.join(this.imagePath, 'posters_w780', tvshowInfo.poster_path)
+        path.join(this.imagePath, 'posters_w780', tvshowInfo.poster_path),
       );
       this.log(`[+] downloading tvshow poster w342${tvshowInfo.poster_path}`);
       await downloadImage(
         `${this.baseUrl}w342${tvshowInfo.poster_path}`,
-        path.join(this.imagePath, 'posters_w342', tvshowInfo.poster_path)
+        path.join(this.imagePath, 'posters_w342', tvshowInfo.poster_path),
       );
       tvshow.posterPath = tvshowInfo.poster_path;
     }
@@ -348,25 +350,24 @@ export class TmdbClient {
     });
     // console.log("tvshowInfo", tvshowInfo);
     tvshow.tmdbid = tvshowInfo.id || -1;
-    tvshow.title = tvshowInfo.name || "";
-    tvshow.originalTitle = "";
-    tvshow.synopsys = tvshowInfo.overview || "";
+    tvshow.title = tvshowInfo.name || '';
+    tvshow.originalTitle = '';
+    tvshow.synopsys = tvshowInfo.overview || '';
     tvshow.audience = 12;
     tvshow.rating = 0;
     tvshow.ratingTs = 0;
-    
-    if (! tvshowInfo.backdrop_path && tvshowInfo.parts?.length && tvshowInfo.parts[0].backdrop_path)
-      tvshowInfo.backdrop_path = tvshowInfo.parts[0].backdrop_path;
+
+    if (!tvshowInfo.backdrop_path && tvshowInfo.parts?.length && tvshowInfo.parts[0].backdrop_path) { tvshowInfo.backdrop_path = tvshowInfo.parts[0].backdrop_path; }
     if (tvshowInfo.backdrop_path) {
       this.log(`[+] downloading tvshow backdrop w1280${tvshowInfo.backdrop_path}`);
       await downloadImage(
         `${this.baseUrl}w1280${tvshowInfo.backdrop_path}`,
-        path.join(this.imagePath, 'backdrops_w1280', tvshowInfo.backdrop_path)
+        path.join(this.imagePath, 'backdrops_w1280', tvshowInfo.backdrop_path),
       );
       this.log(`[+] downloading tvshow backdrop w780${tvshowInfo.backdrop_path}`);
       await downloadImage(
         `${this.baseUrl}w780${tvshowInfo.backdrop_path}`,
-        path.join(this.imagePath, 'backdrops_w780', tvshowInfo.backdrop_path)
+        path.join(this.imagePath, 'backdrops_w780', tvshowInfo.backdrop_path),
       );
       tvshow.backdropPath = tvshowInfo.backdrop_path;
     }
@@ -374,12 +375,12 @@ export class TmdbClient {
       this.log(`[+] downloading tvshow poster w780${tvshowInfo.poster_path}`);
       await downloadImage(
         `${this.baseUrl}w780${tvshowInfo.poster_path}`,
-        path.join(this.imagePath, 'posters_w780', tvshowInfo.poster_path)
+        path.join(this.imagePath, 'posters_w780', tvshowInfo.poster_path),
       );
       this.log(`[+] downloading tvshow poster w342${tvshowInfo.poster_path}`);
       await downloadImage(
         `${this.baseUrl}w342${tvshowInfo.poster_path}`,
-        path.join(this.imagePath, 'posters_w342', tvshowInfo.poster_path)
+        path.join(this.imagePath, 'posters_w342', tvshowInfo.poster_path),
       );
       tvshow.posterPath = tvshowInfo.poster_path;
     }
@@ -388,7 +389,7 @@ export class TmdbClient {
   public async autoIdentifyTvshow(tvshow: DbTvshow): Promise<void> {
     const data: ExtractedMovieInfos = extractMovieTitle(tvshow.foldername);
     let id: number|null = data.tmdbid;
-    if (! id) {
+    if (!id) {
       if (tvshow.isSaga) {
         const response = await this.movieDb.searchCollection({
           language: this.lang,
@@ -397,9 +398,8 @@ export class TmdbClient {
         if (response.results?.length && response.results[0].id) {
           id = response.results[0].id;
         } else {
-          this.log("[error] show not found : " + data.title);
-        }      
-
+          this.log(`[error] show not found : ${data.title}`);
+        }
       } else {
         const response = await this.movieDb.searchTv({
           language: this.lang,
@@ -408,8 +408,8 @@ export class TmdbClient {
         if (response.results?.length && response.results[0].id) {
           id = response.results[0].id;
         } else {
-          this.log("[error] show not found : " + data.title);
-        }      
+          this.log(`[error] show not found : ${data.title}`);
+        }
       }
     }
     if (id) {
@@ -437,19 +437,19 @@ export class TmdbClient {
           episode.tmdbid = response.id;
           episode.seasonNumber = data.seasons[0];
           episode.episodeNumbers = data.episodeNumbers;
-          episode.title = response.name || "";
-          episode.airDate = response.air_date || "";
-          episode.synopsys = response.overview || "";
+          episode.title = response.name || '';
+          episode.airDate = response.air_date || '';
+          episode.synopsys = response.overview || '';
           if (response.still_path) {
             this.log(`[+] downloading episode still w300${response.still_path}`);
             await downloadImage(
               `${this.baseUrl}w300${response.still_path}`,
-              path.join(this.imagePath, 'stills_w300', response.still_path)
+              path.join(this.imagePath, 'stills_w300', response.still_path),
             );
             episode.stillPath = response.still_path;
           }
         }
-      } catch(e) {}
+      } catch (e) {}
     }
   }
 
@@ -471,19 +471,19 @@ export class TmdbClient {
         episode.tmdbid = movieInfo.id || -1;
         episode.seasonNumber = -1;
         episode.episodeNumbers = [];
-        episode.title = movieInfo.title || "";
-        episode.airDate = movieInfo.release_date || "";
-        episode.synopsys = movieInfo.overview || "";
+        episode.title = movieInfo.title || '';
+        episode.airDate = movieInfo.release_date || '';
+        episode.synopsys = movieInfo.overview || '';
         if (movieInfo.poster_path) {
           this.log(`[+] downloading movie backdrop w185${movieInfo.poster_path}`);
           await downloadImage(
             `${this.baseUrl}w185${movieInfo.poster_path}`,
-            path.join(this.imagePath, 'stills_w300', movieInfo.poster_path)
+            path.join(this.imagePath, 'stills_w300', movieInfo.poster_path),
           );
           episode.stillPath = movieInfo.poster_path;
         }
       }
-    } catch(e) {}
+    } catch (e) {}
   }
 
   public async addTvshowSeason(tvshow: DbTvshow, seasonNumber: number): Promise<DbCredit[]> {
@@ -501,20 +501,20 @@ export class TmdbClient {
           seasonNumber,
           episodeCount: response.episodes?.length || -1,
           year: response.air_date ? parseFloat(response.air_date) : 0,
-          synopsys: response.overview || "",
-          posterPath: "",
+          synopsys: response.overview || '',
+          posterPath: '',
           cast: [],
         };
         if (response.poster_path) {
           this.log(`[+] downloading season poster w780${response.poster_path}`);
           await downloadImage(
             `${this.baseUrl}w780${response.poster_path}`,
-            path.join(this.imagePath, 'posters_w780', response.poster_path)
+            path.join(this.imagePath, 'posters_w780', response.poster_path),
           );
           this.log(`[+] downloading season poster w342${response.poster_path}`);
           await downloadImage(
             `${this.baseUrl}w342${response.poster_path}`,
-            path.join(this.imagePath, 'posters_w342', response.poster_path)
+            path.join(this.imagePath, 'posters_w342', response.poster_path),
           );
           newSeason.posterPath = response.poster_path;
         }
@@ -526,20 +526,19 @@ export class TmdbClient {
         if (credit.cast) {
           for (const cast of credit.cast) {
             if (cast.name && cast.id) {
-              newSeason.cast.push({ tmdbid: cast.id, character: cast.character || "" });
+              newSeason.cast.push({ tmdbid: cast.id, character: cast.character || '' });
               credits.push({
                 tmdbid: cast.id,
                 name: cast.name,
-                profilePath: cast.profile_path || "",
+                profilePath: cast.profile_path || '',
               });
-              if (newSeason.cast.length >= 20)
-                break;
+              if (newSeason.cast.length >= 20) { break; }
             }
           }
         }
         tvshow.seasons.push(newSeason);
       }
-    } catch(e) {}
+    } catch (e) {}
     return credits;
   }
 
@@ -548,9 +547,8 @@ export class TmdbClient {
       this.log(`[+] downloading cast profile w185${credit.profilePath}`);
       await downloadImage(
         `${this.baseUrl}w185${credit.profilePath}`,
-        path.join(this.imagePath, 'profiles_w185', credit.profilePath)
+        path.join(this.imagePath, 'profiles_w185', credit.profilePath),
       );
     }
   }
-
 }

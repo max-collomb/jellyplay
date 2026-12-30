@@ -5,6 +5,7 @@ type Context = {
   windowState: WindowState;
   uploadUrl: string;
   mpvPath: string;
+  mpvBusy?: 'playing' | 'updating';
   mpvIpcSocket: string;
 };
 

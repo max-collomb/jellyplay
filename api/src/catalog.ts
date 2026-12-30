@@ -5,12 +5,15 @@ import checkDiskSpace from 'check-disk-space';
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { filenameParse } from '@ctrl/video-filename-parser';
 import Loki from 'lokijs';
-const { LokiFsAdapter } = Loki;
 
-import { AutoId, DbUser, DbMovie, DbTvshow, DbCredit, DataTables, Episode, HomeLists, UserEpisodeStatus, UserMovieStatus, UserTvshowStatus, UserWish, ParsedFilenameResponse, ParsedShow, FileInfo } from './types';
+import {
+  AutoId, DbUser, DbMovie, DbTvshow, DbCredit, DataTables, Episode, HomeLists, UserEpisodeStatus, UserMovieStatus, UserTvshowStatus, UserWish, ParsedFilenameResponse, ParsedShow, FileInfo,
+} from './types';
 import { SeenStatus, MediaType } from './enums';
 import { TmdbClient, mediaInfo, extractMovieTitle } from './tmdb';
 import { Seedbox } from './seedbox';
+
+const { LokiFsAdapter } = Loki;
 
 type CatalogOptions = {
   moviesPath: string;
@@ -34,12 +37,12 @@ type SetStatusMessage = {
 
 type SetMovieAudienceMessage = {
   filename: string;
-  audience: number;  
+  audience: number;
 };
 
 type SetTvshowAudienceMessage = {
   foldername: string;
-  audience: number;  
+  audience: number;
 };
 
 type FilenameMessage = {
@@ -96,11 +99,11 @@ type ImportTvshowDownloadMessage = {
 
 const videoExts = ['.avi', '.mkv', '.mp4', '.mpg', '.mpeg', '.wmv'];
 
-const pathExists = async (path: string) => !!(await fs.promises.stat(path).catch(e => false));
+const pathExists = async (path: string) => !!(await fs.promises.stat(path).catch((e) => false));
 
 // frontend/src/common.tsx
 function getEpisodeUserStatus(episode: Episode, user: DbUser): UserEpisodeStatus|null {
-  for (let userStatus of episode.userStatus) {
+  for (const userStatus of episode.userStatus) {
     if (userStatus.userName == user.name) {
       return userStatus;
     }
@@ -111,32 +114,39 @@ function getEpisodeUserStatus(episode: Episode, user: DbUser): UserEpisodeStatus
 // frontend/src/common.tsx
 function selectCurrentEpisode(tvshow: DbTvshow, user: DbUser): Episode|undefined {
   return tvshow.episodes
-          .slice(0)
-          .filter(e => {
-            const us: UserEpisodeStatus|null = getEpisodeUserStatus(e, user);
-            return !us || (us && (us.seenTs.length == 0) && (us.currentStatus != SeenStatus.seen));
-          })
-          .sort((a, b) => {
-            if (a.seasonNumber == b.seasonNumber)
-              return (a.episodeNumbers[0] || 0) - (b.episodeNumbers[0] || 0);
-            else
-              return (a.seasonNumber == -1 ? 999 : a.seasonNumber) - (b.seasonNumber == -1 ? 999 : b.seasonNumber);
-          })
-          .shift();
+    .slice(0)
+    .filter((e) => {
+      const us: UserEpisodeStatus|null = getEpisodeUserStatus(e, user);
+      return !us || (us && (us.seenTs.length == 0) && (us.currentStatus != SeenStatus.seen));
+    })
+    .sort((a, b) => {
+      if (a.seasonNumber == b.seasonNumber) { return (a.episodeNumbers[0] || 0) - (b.episodeNumbers[0] || 0); }
+      return (a.seasonNumber == -1 ? 999 : a.seasonNumber) - (b.seasonNumber == -1 ? 999 : b.seasonNumber);
+    })
+    .shift();
 }
-
 
 export class Catalog {
   moviesPath: string;
+
   tvshowsPath: string;
+
   rootPath: string;
+
   dbReady: Promise<void>;
+
   db: Loki;
+
   tmdbClient: TmdbClient;
+
   tables: DataTables = {};
+
   scanning: boolean = false;
-  scanLogs: string = "";
+
+  scanLogs: string = '';
+
   lastUpdate: number = Date.now();
+
   seedbox?: Seedbox;
 
   constructor(options: CatalogOptions) {
@@ -144,8 +154,8 @@ export class Catalog {
     this.tvshowsPath = options.tvshowsPath;
     this.rootPath = options.rootPath;
     const dbFilename = this.moviesPath.slice(-32) // 32 derniers caractères du chemin
-                           .replace(/[\W]+/g,"_") // remplace tous les caractères autre que [a-zA-Z0-9] en _
-                           .replace(/_+/g, "_");  // remplace plusieurs _ consécutifs par un seul
+      .replace(/[\W]+/g, '_') // remplace tous les caractères autre que [a-zA-Z0-9] en _
+      .replace(/_+/g, '_'); // remplace plusieurs _ consécutifs par un seul
     let dbLoaded: () => void;
     this.dbReady = new Promise((resolve, _reject) => {
       dbLoaded = resolve;
@@ -156,13 +166,13 @@ export class Catalog {
       {
         adapter: new LokiFsAdapter(),
         autoload: true,
-        autoloadCallback : () => {
+        autoloadCallback: () => {
           this.initSchemas();
           dbLoaded();
         },
-        autosave: true, 
-        autosaveInterval: 60_000
-      }
+        autosave: true,
+        autosaveInterval: 60_000,
+      },
     );
     this.tmdbClient = new TmdbClient(global.config.tmdbApiKey, 'fr-FR', path.join(this.rootPath, 'db', 'images'), this.log.bind(this));
   }
@@ -176,80 +186,86 @@ export class Catalog {
     // this.db.removeCollection('downloaded');
 
     this.tables.users = this.db.getCollection('users');
-    if (! this.tables.users) {
+    if (!this.tables.users) {
       this.tables.users = this.db.addCollection(
         'users',
         {
           unique: ['name'],
           autoupdate: true,
           indices: ['name'],
-        }
-       );
-      this.tables.users.insert({ name: 'max',    audience: 999, admin: true,  simplifiedUI: false, created: 1650837600000 /* UTC 2022-04-25 00:00:00.000 */ }); 
-      this.tables.users.insert({ name: 'flo',    audience: 999, admin: true,  simplifiedUI: false, created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */ }); 
-      this.tables.users.insert({ name: 'amélie', audience: 999, admin: false, simplifiedUI: false, created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */ }); 
-      this.tables.users.insert({ name: 'thomas', audience: 999, admin: false, simplifiedUI: false, created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */ }); 
-      this.tables.users.insert({ name: 'mjl',    audience: 999, admin: false, simplifiedUI: true,  created: 2145916800000 /* UTC 2038-01-01 00:00:00.000 */ });
-      this.tables.users.insert({ name: 'élise',  audience: 999, admin: false, simplifiedUI: false, created: 1775772000000 /* UTC 2026-04-10 00:00:00.000 */ }); 
+        },
+      );
+      this.tables.users.insert({
+        name: 'max', audience: 999, admin: true, simplifiedUI: false, created: 1650837600000 /* UTC 2022-04-25 00:00:00.000 */ });
+      this.tables.users.insert({
+        name: 'flo', audience: 999, admin: true, simplifiedUI: false, created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */ });
+      this.tables.users.insert({
+        name: 'amélie', audience: 999, admin: false, simplifiedUI: false, created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */ });
+      this.tables.users.insert({
+        name: 'thomas', audience: 999, admin: false, simplifiedUI: false, created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */ });
+      this.tables.users.insert({
+        name: 'mjl', audience: 999, admin: false, simplifiedUI: true, created: 2145916800000 /* UTC 2038-01-01 00:00:00.000 */ });
+      this.tables.users.insert({
+        name: 'élise', audience: 999, admin: false, simplifiedUI: false, created: 1775772000000 /* UTC 2026-04-10 00:00:00.000 */ });
     }
 
     this.tables.wishes = this.db.getCollection('wishes');
-    if (! this.tables.wishes) {
+    if (!this.tables.wishes) {
       this.tables.wishes = this.db.addCollection(
         'wishes',
         {
           unique: ['tmdbid'],
           autoupdate: true,
           indices: ['title', 'tmdbid'],
-        }
+        },
       );
     }
 
     this.tables.movies = this.db.getCollection('movies');
-    if (! this.tables.movies) {
+    if (!this.tables.movies) {
       this.tables.movies = this.db.addCollection(
         'movies',
         {
           unique: ['filename'],
           autoupdate: true,
           indices: ['filename', 'tmdbid'],
-        }
+        },
       );
     }
 
     this.tables.tvshows = this.db.getCollection('tvshows');
-    if (! this.tables.tvshows) {
+    if (!this.tables.tvshows) {
       this.tables.tvshows = this.db.addCollection(
         'tvshows',
         {
           unique: ['foldername'],
           autoupdate: true,
           indices: ['foldername', 'tmdbid'],
-        }
+        },
       );
     }
 
     this.tables.credits = this.db.getCollection('credits');
-    if (! this.tables.credits) {
+    if (!this.tables.credits) {
       this.tables.credits = this.db.addCollection(
         'credits',
         {
           unique: ['tmdbid'],
           autoupdate: true,
           indices: ['tmdbid'],
-        }
+        },
       );
     }
 
     this.tables.downloads = this.db.getCollection('downloads');
-    if (! this.tables.downloads) {
+    if (!this.tables.downloads) {
       this.tables.downloads = this.db.addCollection(
         'downloads',
         {
           unique: ['path'],
           autoupdate: true,
           indices: ['path'],
-        }
+        },
       );
     } else {
       for (const download of this.tables.downloads.find()) {
@@ -260,7 +276,7 @@ export class Catalog {
         if (download.started && (new Date(download.started) < new Date(Date.now() - 60 * 24 * 60 * 60 * 1000))) { // si plus vieux que 60 jours
           this.log(`[-] removing download ${download.path} (older than 60 days)`);
           this.tables.downloads.remove(download);
-        } else if (!download.ignored && ! download.imported) {
+        } else if (!download.ignored && !download.imported) {
           if (!fs.existsSync(path.join(global.config.tmpPath, path.basename(download.path)))) {
             this.log(`[-] ignoring download ${path.join(global.config.tmpPath, path.basename(download.path))} (file doesn't exist anymore)`);
             download.ignored = true;
@@ -272,42 +288,42 @@ export class Catalog {
   }
 
   public async updateAll(): Promise<void> {
-    for (let movie of (this.tables.movies?.find() || [])) {
+    for (const movie of (this.tables.movies?.find() || [])) {
       this.log(`updating movie ${movie.filename}`);
       movie.directors = [];
       movie.writers = [];
       movie.cast = [];
       movie.genres = [];
       movie.countries = [];
-      
-      this.scanLogs = "";
+
+      this.scanLogs = '';
       const credits: DbCredit[] = await this.tmdbClient.getMovieData(movie);
       await mediaInfo(movie, path.join(this.moviesPath, movie.filename), this.log.bind(this));
       await this.insertCredits(credits);
       this.lastUpdate = Date.now();
     }
 
-    for (let tvshow of (this.tables.tvshows?.find() || [])) {
+    for (const tvshow of (this.tables.tvshows?.find() || [])) {
       if (!tvshow.rating && tvshow.isSaga) {
         this.log(`updating tvshow ${tvshow.foldername}`);
         tvshow.seasons = [];
         tvshow.genres = [];
         tvshow.countries = [];
 
-        this.scanLogs = "";
+        this.scanLogs = '';
         if (tvshow.isSaga) {
           await this.tmdbClient.getCollectionData(tvshow);
         } else {
           await this.tmdbClient.getTvshowData(tvshow);
         }
-        for (let episode of tvshow.episodes) {
+        for (const episode of tvshow.episodes) {
           if (tvshow.isSaga) {
             await this.tmdbClient.addCollectionEpisode(tvshow, episode);
           } else {
             await this.tmdbClient.addTvshowEpisode(tvshow, episode);
           }
           await mediaInfo(episode, path.join(this.tvshowsPath, tvshow.foldername, episode.filename), this.log.bind(this));
-          if (episode.seasonNumber > 0 && tvshow.seasons.filter(s => s.seasonNumber == episode.seasonNumber).length === 0) {
+          if (episode.seasonNumber > 0 && tvshow.seasons.filter((s) => s.seasonNumber == episode.seasonNumber).length === 0) {
             const credits: DbCredit[] = await this.tmdbClient.addTvshowSeason(tvshow, episode.seasonNumber);
             await this.insertCredits(credits);
           }
@@ -319,19 +335,19 @@ export class Catalog {
 
   private log(message: string): void {
     console.log(message);
-    this.scanLogs += message + "\n";
+    this.scanLogs += `${message}\n`;
   }
 
   public async load(): Promise<void> {
     this.scanning = true;
-    this.scanLogs = "";
-    console.log("begin catalog_load");
+    this.scanLogs = '';
+    console.log('begin catalog_load');
     await this.dbReady;
     const creditSet: Set<number> = new Set<number>();
     const imgFilenameSet: Set<string> = new Set<string>();
-    //await new Promise(resolve => setTimeout(resolve, 1_000));
+    // await new Promise(resolve => setTimeout(resolve, 1_000));
     await this.scanMovies(creditSet, imgFilenameSet);
-    //await new Promise(resolve => setTimeout(resolve, 1_000));
+    // await new Promise(resolve => setTimeout(resolve, 1_000));
     await this.scanTvshows(creditSet, imgFilenameSet);
     if (this.tables.credits) {
       for (const credit of this.tables.credits.find()) {
@@ -344,21 +360,21 @@ export class Catalog {
       }
     }
     await this.clearUnusedImages(imgFilenameSet);
-    console.log("end catalog_load");
+    console.log('end catalog_load');
     this.scanning = false;
   }
 
   private async clearUnusedImages(imgFilenameSet: Set<string>) {
     ['backdrops_w1280', 'backdrops_w780', 'posters_w780', 'posters_w342', 'profiles_w185', 'stills_w300']
-    .forEach(async foldername => {
-      const filenames = await fs.promises.readdir(path.join(this.rootPath, 'db', 'images', foldername));
-      for (const filename of filenames) {
-        if(! imgFilenameSet.has(path.join(foldername, filename)) && path.extname(filename).toLowerCase() == ".jpg") {
-          this.log(`[-] deleting image ${path.join(foldername, filename)}`);
-          await fs.promises.unlink(path.join(this.rootPath, 'db', 'images', foldername, filename));
+      .forEach(async (foldername) => {
+        const filenames = await fs.promises.readdir(path.join(this.rootPath, 'db', 'images', foldername));
+        for (const filename of filenames) {
+          if (!imgFilenameSet.has(path.join(foldername, filename)) && path.extname(filename).toLowerCase() == '.jpg') {
+            this.log(`[-] deleting image ${path.join(foldername, filename)}`);
+            await fs.promises.unlink(path.join(this.rootPath, 'db', 'images', foldername, filename));
+          }
         }
-      }
-    });
+      });
   }
 
   private async recursiveReaddir(rootPath: string): Promise<string[]> {
@@ -368,15 +384,15 @@ export class Catalog {
       for (const filename of filenames) {
         const stat = await fs.promises.lstat(path.join(rootPath, folderPath, filename));
         if (stat.isDirectory()) {
-          if (! filename.startsWith(".")) {
+          if (!filename.startsWith('.')) {
             await readdir(path.join(folderPath, filename), list);
           }
         } else if (videoExts.indexOf(path.extname(filename).toLowerCase()) > -1) {
           list.push(path.join(folderPath, filename));
         }
       }
-    }
-    await readdir("", pathes);
+    };
+    await readdir('', pathes);
     return pathes;
   }
 
@@ -385,15 +401,15 @@ export class Catalog {
     const filenames = await fs.promises.readdir(rootPath);
     for (const filename of filenames) {
       const stat = await fs.promises.lstat(path.join(rootPath, filename));
-      if (stat.isDirectory() && ! filename.startsWith(".")) {
-        pathes.push(filename)
+      if (stat.isDirectory() && !filename.startsWith('.')) {
+        pathes.push(filename);
       }
     }
     return pathes;
   }
 
   private async scanMovies(creditSet: Set<number>, imgFilenameSet: Set<string>) {
-    this.log("begin scan_movies");
+    this.log('begin scan_movies');
     // scanne le dossier pour détecter changements
     const filenames: string[] = await this.recursiveReaddir(this.moviesPath);
     const filenameSet: Set<string> = new Set<string>();
@@ -405,8 +421,8 @@ export class Catalog {
           const newMovie: DbMovie = {
             filename,
             tmdbid: -1,
-            title: "",
-            originalTitle: "",
+            title: '',
+            originalTitle: '',
             year: -1,
             duration: -1,
             directors: [],
@@ -415,16 +431,16 @@ export class Catalog {
             genres: [],
             countries: [],
             audience: 999,
-            synopsys: "",
-            backdropPath: "",
-            posterPath: "",
+            synopsys: '',
+            backdropPath: '',
+            posterPath: '',
             created: 0,
             filesize: -1,
-            video: { width: -1, height: -1, codec: "" },
+            video: { width: -1, height: -1, codec: '' },
             audio: [],
             subtitles: [],
             userStatus: [],
-            searchableContent: "",
+            searchableContent: '',
             rating: 0,
             ratingTs: 0,
           };
@@ -441,9 +457,9 @@ export class Catalog {
     if (this.tables.movies) {
       for (const movie of this.tables.movies.find()) {
         if (filenameSet.has(movie.filename)) {
-          movie.cast.forEach(c => creditSet.add(c.tmdbid));
-          movie.writers.forEach(id => creditSet.add(id));
-          movie.directors.forEach(id => creditSet.add(id));
+          movie.cast.forEach((c) => creditSet.add(c.tmdbid));
+          movie.writers.forEach((id) => creditSet.add(id));
+          movie.directors.forEach((id) => creditSet.add(id));
           imgFilenameSet.add(path.join('backdrops_w1280', movie.backdropPath)).add(path.join('backdrops_w780', movie.backdropPath));
           imgFilenameSet.add(path.join('posters_w780', movie.posterPath)).add(path.join('posters_w342', movie.posterPath));
         } else {
@@ -452,19 +468,19 @@ export class Catalog {
         }
       }
     }
-    this.log("end scan_movies");
+    this.log('end scan_movies');
   }
 
   private async scanTvshows(creditSet: Set<number>, imgFilenameSet: Set<string>): Promise<void> {
-    this.log("begin scan_tvshows");
+    this.log('begin scan_tvshows');
     // scanne le dossier pour détecter changements
     const foldernames: string[] = await this.readDirectories(this.tvshowsPath);
     const foldernameSet: Set<string> = new Set<string>();
     for (const foldername of foldernames) {
       foldernameSet.add(foldername);
       const folderpath: string = path.join(this.tvshowsPath, foldername);
-      let result = this.tables.tvshows?.findOne({ foldername });
-      let tvshow: DbTvshow|undefined = undefined;
+      const result = this.tables.tvshows?.findOne({ foldername });
+      let tvshow: DbTvshow|undefined;
       if (result) {
         tvshow = result;
       } else {
@@ -474,22 +490,22 @@ export class Catalog {
             foldername,
             isSaga: foldername.toLowerCase().indexOf('[saga]') > -1,
             tmdbid: -1,
-            title: "",
-            originalTitle: "",
-            synopsys: "",
+            title: '',
+            originalTitle: '',
+            synopsys: '',
             genres: [],
             countries: [],
             audience: 999,
-            backdropPath: "",
-            posterPath: "",
+            backdropPath: '',
+            posterPath: '',
             userStatus: [],
-            searchableContent: "",
+            searchableContent: '',
             seasons: [],
             episodes: [],
             createdMin: 0,
             createdMax: 0,
-            airDateMin: "",
-            airDateMax: "",
+            airDateMin: '',
+            airDateMax: '',
             rating: 0,
             ratingTs: 0,
           };
@@ -508,21 +524,21 @@ export class Catalog {
           for (const filename of filenames) {
             filenameSet.add(filename);
             const filepath: string = path.join(folderpath, filename);
-            if (tvshow.episodes.filter(e => e.filename == filename).length === 0) {
+            if (tvshow.episodes.filter((e) => e.filename == filename).length === 0) {
               this.log(`[+] file added ${filename}`);
               const episode: Episode = {
                 filename,
                 seasonNumber: -1,
                 episodeNumbers: [],
                 tmdbid: -1,
-                title: "",
-                airDate: "",
+                title: '',
+                airDate: '',
                 duration: -1,
-                synopsys: "",
-                stillPath: "",
+                synopsys: '',
+                stillPath: '',
                 created: 0,
                 filesize: -1,
-                video: { width: -1, height: -1, codec: "" },
+                video: { width: -1, height: -1, codec: '' },
                 audio: [],
                 subtitles: [],
                 userStatus: [],
@@ -535,7 +551,7 @@ export class Catalog {
               }
               await mediaInfo(episode, path.join(folderpath, episode.filename), this.log.bind(this));
               // season
-              if (episode.seasonNumber > 0 && tvshow.seasons.filter(s => s.seasonNumber == episode.seasonNumber).length === 0) {
+              if (episode.seasonNumber > 0 && tvshow.seasons.filter((s) => s.seasonNumber == episode.seasonNumber).length === 0) {
                 const credits: DbCredit[] = await this.tmdbClient.addTvshowSeason(tvshow, episode.seasonNumber);
                 await this.insertCredits(credits);
               }
@@ -551,25 +567,25 @@ export class Catalog {
               imgFilenameSet.add(path.join('stills_w300', episode.stillPath));
             } else {
               this.log(`[-] file deleted ${episode.filename}`);
-              episode.filename = "";
+              episode.filename = '';
             }
           }
-          tvshow.episodes = tvshow.episodes.filter(e => e.filename !== "");
+          tvshow.episodes = tvshow.episodes.filter((e) => e.filename !== '');
 
           // nettoyage des saisons
           for (const season of tvshow.seasons) {
             if (seasonNumberSet.has(season.seasonNumber)) {
-              season.cast.forEach(c => creditSet.add(c.tmdbid));
+              season.cast.forEach((c) => creditSet.add(c.tmdbid));
               imgFilenameSet.add(path.join('posters_w780', season.posterPath)).add(path.join('posters_w342', season.posterPath));
             } else {
               this.log(`[-] season unreferenced ${season.seasonNumber}`);
             }
           }
-          tvshow.seasons = tvshow.seasons.filter(s => seasonNumberSet.has(s.seasonNumber));
-          tvshow.createdMin = tvshow.episodes.map(e => e.created).sort().shift() || 0;
-          tvshow.createdMax = tvshow.episodes.map(e => e.created).sort().pop() || 0;
-          tvshow.airDateMin = tvshow.episodes.map(e => e.airDate).sort().shift() || "";
-          tvshow.airDateMax = tvshow.episodes.map(e => e.airDate).sort().pop() || "";
+          tvshow.seasons = tvshow.seasons.filter((s) => seasonNumberSet.has(s.seasonNumber));
+          tvshow.createdMin = tvshow.episodes.map((e) => e.created).sort().shift() || 0;
+          tvshow.createdMax = tvshow.episodes.map((e) => e.created).sort().pop() || 0;
+          tvshow.airDateMin = tvshow.episodes.map((e) => e.airDate).sort().shift() || '';
+          tvshow.airDateMax = tvshow.episodes.map((e) => e.airDate).sort().pop() || '';
 
           this.tables.tvshows?.update(tvshow);
         } catch (e) {
@@ -577,12 +593,11 @@ export class Catalog {
           this.log((e instanceof Error) ? `[error] ${e.message}` : '[error] Unknown Error');
         }
       }
-
     }
     if (this.tables.tvshows) {
       for (const tvshow of this.tables.tvshows.find()) {
         if (foldernameSet.has(tvshow.foldername)) {
-          tvshow.seasons.forEach(s => s.cast.forEach(c => creditSet.add(c.tmdbid)));
+          tvshow.seasons.forEach((s) => s.cast.forEach((c) => creditSet.add(c.tmdbid)));
           imgFilenameSet.add(path.join('backdrops_w1280', tvshow.backdropPath)).add(path.join('backdrops_w780', tvshow.backdropPath));
           imgFilenameSet.add(path.join('posters_w780', tvshow.posterPath)).add(path.join('posters_w342', tvshow.posterPath));
           // await this.tmdbClient.updateTvshowData(tvshow);
@@ -593,31 +608,31 @@ export class Catalog {
       }
     }
     // nettoyer tvshow.episodes et tvshow.seasons et les images
-    this.log("end scan_tvshows");
+    this.log('end scan_tvshows');
   }
 
   public async getConfig(request: FastifyRequest, reply: FastifyReply) {
-    let userName: string = request.headers.authorization?.split(' ')[1] || "";
+    let userName: string = request.headers.authorization?.split(' ')[1] || '';
     userName = Buffer.from(userName, 'base64').toString('utf8').split(':')[0];
     reply.send({
       userName,
       config: {
-        auth: "",
-        moviesLocalPath: "",
-        tvshowsLocalPath: "",
-        tmpPath: "",
+        auth: '',
+        moviesLocalPath: '',
+        tvshowsLocalPath: '',
+        tmpPath: '',
         tmdbApiKey: global.config.tmdbApiKey,
         youtubeApiKey: global.config.youtubeApiKey,
-        ruTorrentURL: "",
-        seedboxHost: "",
+        ruTorrentURL: '',
+        seedboxHost: '',
         seedboxPort: 0,
-        seedboxUser: "",
-        seedboxPassword: "",
-        seedboxPath: "",
+        seedboxUser: '',
+        seedboxPassword: '',
+        seedboxPath: '',
         yggUrl: global.config.yggUrl,
         yggUser: global.config.yggUser,
         yggPwd: global.config.yggPwd,
-      }
+      },
     });
   }
 
@@ -655,9 +670,8 @@ export class Catalog {
     };
     if (user) {
       if (this.tables.movies) {
-        movieLoop:
-        for (const movie of this.tables.movies.find().sort((a: DbMovie, b: DbMovie) => (b.created < a.created) ? -1 : (b.created > a.created) ? 1 : 0)) {
-          let userStatus : UserMovieStatus|undefined = undefined;
+        for (const movie of this.tables.movies.find().sort((a: DbMovie, b: DbMovie) => ((b.created < a.created) ? -1 : (b.created > a.created) ? 1 : 0))) {
+          let userStatus : UserMovieStatus|undefined;
           for (const us of movie.userStatus) {
             if (us.userName == user.name) {
               userStatus = us;
@@ -665,24 +679,24 @@ export class Catalog {
           }
           if (userStatus && userStatus.position > 0) {
             lists.inProgress.push(movie);
-            continue movieLoop;
+            continue;
           } else if (lists.recentMovies.length < RECENT_LENGTH_MAX && movie.created > user.created) {
-            if (userStatus === undefined ||
-                userStatus.currentStatus == SeenStatus.toSee ||
-                (userStatus.currentStatus == SeenStatus.unknown && ! userStatus.seenTs.length)) {
+            if (userStatus === undefined
+                || userStatus.currentStatus == SeenStatus.toSee
+                || (userStatus.currentStatus == SeenStatus.unknown && !userStatus.seenTs.length)) {
               lists.recentMovies.push(movie);
-              continue movieLoop;
+              continue;
             }
           } else if (userStatus && userStatus.currentStatus == SeenStatus.toSee) {
             lists.recentMovies.push(movie);
-            continue movieLoop;
+            continue;
           }
         }
       }
       if (this.tables.tvshows) {
         tvshowLoop:
-        for (const tvshow of this.tables.tvshows.find().sort((a: DbTvshow, b: DbTvshow) => (b.createdMax < a.createdMax) ? -1 : (b.createdMax > a.createdMax) ? 1 : 0)) {
-          for (let us of tvshow.userStatus) {
+        for (const tvshow of this.tables.tvshows.find().sort((a: DbTvshow, b: DbTvshow) => ((b.createdMax < a.createdMax) ? -1 : (b.createdMax > a.createdMax) ? 1 : 0))) {
+          for (const us of tvshow.userStatus) {
             if (us.userName == user.name && us.currentStatus == SeenStatus.wontSee) {
               continue tvshowLoop;
             }
@@ -690,9 +704,9 @@ export class Catalog {
           let inProgressCount = 0;
           let seenCount = 0;
           let notSeenCount = 0;
-          for(const episode of tvshow.episodes) {
-            let userStatus : UserEpisodeStatus|undefined = undefined;
-            for (let us of episode.userStatus) {
+          for (const episode of tvshow.episodes) {
+            let userStatus : UserEpisodeStatus|undefined;
+            for (const us of episode.userStatus) {
               if (us.userName == user.name) {
                 userStatus = us;
               }
@@ -701,26 +715,26 @@ export class Catalog {
               inProgressCount++;
             } else if (userStatus && (userStatus.seenTs.length || userStatus.currentStatus == SeenStatus.seen)) {
               seenCount++;
-            } else if (! userStatus || ((userStatus.seenTs.length == 0) && (userStatus.currentStatus != SeenStatus.wontSee))) {
+            } else if (!userStatus || ((userStatus.seenTs.length == 0) && (userStatus.currentStatus != SeenStatus.wontSee))) {
               notSeenCount++;
-            } 
+            }
           }
-          let userStatus: UserTvshowStatus|undefined = undefined;
+          let userStatus: UserTvshowStatus|undefined;
           for (const us of tvshow.userStatus) {
             if (us.userName == user.name) {
               userStatus = us;
             }
           }
-          let currentEpisode: Episode|undefined = selectCurrentEpisode(tvshow, user);
+          const currentEpisode: Episode|undefined = selectCurrentEpisode(tvshow, user);
           if (inProgressCount > 0 || (seenCount > 0 && notSeenCount > 0 && (currentEpisode?.episodeNumbers[0] || 0) > 1)) {
             lists.inProgress.push(tvshow);
-            continue tvshowLoop;
+            continue;
           } else if (lists.recentTvshows.length < RECENT_LENGTH_MAX && tvshow.createdMax > user.created && notSeenCount > 0) {
             lists.recentTvshows.push(tvshow);
-            continue tvshowLoop;
+            continue;
           } else if (userStatus && userStatus.currentStatus == SeenStatus.toSee) {
             lists.recentTvshows.push(tvshow);
-            continue tvshowLoop;
+            continue;
           }
         }
       }
@@ -729,29 +743,31 @@ export class Catalog {
   }
 
   public async setMoviePosition(request: FastifyRequest, reply: FastifyReply) {
-    let body: SetPositionMessage = request.body as SetPositionMessage;
-    console.log("set_position ", body.filename, body.userName, body.position);
-    let movie = this.tables.movies?.findOne({ filename: body.filename });
+    const body: SetPositionMessage = request.body as SetPositionMessage;
+    console.log('set_position ', body.filename, body.userName, body.position);
+    const movie = this.tables.movies?.findOne({ filename: body.filename });
     if (movie) {
-      let userStatus: UserMovieStatus | undefined = undefined;
-      for (let us of movie.userStatus) {
+      let userStatus: UserMovieStatus | undefined;
+      for (const us of movie.userStatus) {
         if (us.userName == body.userName) {
           userStatus = us;
           break;
         }
       }
-      if (! userStatus) {
-        userStatus = { userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown };
+      if (!userStatus) {
+        userStatus = {
+          userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown,
+        };
         movie.userStatus.push(userStatus);
       }
       userStatus.position = body.position;
       if (body.position > movie.duration * 0.9) {
-        console.log("> 90 %");
+        console.log('> 90 %');
         userStatus.position = 0;
         userStatus.currentStatus = SeenStatus.seen;
-        let timestamp: number = Date.now();
-        if (! userStatus.seenTs.length || timestamp - userStatus.seenTs[userStatus.seenTs.length - 1] > 24 * 60 * 60 * 1_000) {
-          console.log("adding TS to seen array");
+        const timestamp: number = Date.now();
+        if (!userStatus.seenTs.length || timestamp - userStatus.seenTs[userStatus.seenTs.length - 1] > 24 * 60 * 60 * 1_000) {
+          console.log('adding TS to seen array');
           this.lastUpdate = timestamp;
           userStatus.seenTs.push(timestamp);
         }
@@ -763,31 +779,33 @@ export class Catalog {
   }
 
   public async setEpisodePosition(request: FastifyRequest, reply: FastifyReply) {
-    let body: SetPositionMessage = request.body as SetPositionMessage;
-    console.log("set_position ", body.foldername, body.filename, body.userName, body.position);
-    let tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
+    const body: SetPositionMessage = request.body as SetPositionMessage;
+    console.log('set_position ', body.foldername, body.filename, body.userName, body.position);
+    const tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
     if (tvshow) {
-      let episode = tvshow.episodes.filter(e => e.filename == body.filename).pop();
+      const episode = tvshow.episodes.filter((e) => e.filename == body.filename).pop();
       if (episode) {
-        let userStatus: UserEpisodeStatus | undefined = undefined;
-        for (let us of episode.userStatus) {
+        let userStatus: UserEpisodeStatus | undefined;
+        for (const us of episode.userStatus) {
           if (us.userName == body.userName) {
             userStatus = us;
             break;
           }
         }
-        if (! userStatus) {
-          userStatus = { userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown };
+        if (!userStatus) {
+          userStatus = {
+            userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown,
+          };
           episode.userStatus.push(userStatus);
         }
         userStatus.position = body.position;
         if (body.position > episode.duration * 0.9) {
-          console.log("> 90 %");
+          console.log('> 90 %');
           userStatus.position = 0;
           userStatus.currentStatus = SeenStatus.seen;
-          let timestamp: number = Date.now();
-          if (! userStatus.seenTs.length || timestamp - userStatus.seenTs[userStatus.seenTs.length - 1] > 24 * 60 * 60 * 1_000) {
-            console.log("adding TS to seen array");
+          const timestamp: number = Date.now();
+          if (!userStatus.seenTs.length || timestamp - userStatus.seenTs[userStatus.seenTs.length - 1] > 24 * 60 * 60 * 1_000) {
+            console.log('adding TS to seen array');
             this.lastUpdate = timestamp;
             userStatus.seenTs.push(timestamp);
           }
@@ -800,29 +818,31 @@ export class Catalog {
   }
 
   public async scanNow(_request: FastifyRequest, reply: FastifyReply) {
-    if (! this.scanning) {
+    if (!this.scanning) {
       this.load();
     }
-    reply.send({ logs: this.scanLogs, finished: ! this.scanning });
+    reply.send({ logs: this.scanLogs, finished: !this.scanning });
   }
 
   public async getScanProgress(request: FastifyRequest, reply: FastifyReply) {
-    reply.send({ logs: this.scanLogs.substring(parseFloat((request.params as any).offset)), finished: ! this.scanning });
+    reply.send({ logs: this.scanLogs.substring(parseFloat((request.params as any).offset)), finished: !this.scanning });
   }
 
   public async setMovieStatus(request: FastifyRequest, reply: FastifyReply) {
-    let body: SetStatusMessage = request.body as SetStatusMessage;
-    let movie = this.tables.movies?.findOne({ filename: body.filename });
+    const body: SetStatusMessage = request.body as SetStatusMessage;
+    const movie = this.tables.movies?.findOne({ filename: body.filename });
     if (movie) {
-      let userStatus: UserMovieStatus | undefined = undefined;
-      for (let us of movie.userStatus) {
+      let userStatus: UserMovieStatus | undefined;
+      for (const us of movie.userStatus) {
         if (us.userName == body.userName) {
           userStatus = us;
           break;
         }
       }
-      if (! userStatus) {
-        userStatus = { userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown };
+      if (!userStatus) {
+        userStatus = {
+          userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown,
+        };
         movie.userStatus.push(userStatus);
       }
       userStatus.currentStatus = body.status;
@@ -837,17 +857,17 @@ export class Catalog {
   }
 
   public async setTvshowStatus(request: FastifyRequest, reply: FastifyReply) {
-    let body: SetStatusMessage = request.body as SetStatusMessage;
-    let tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
+    const body: SetStatusMessage = request.body as SetStatusMessage;
+    const tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
     if (tvshow) {
-      let userStatus: UserTvshowStatus | undefined = undefined;
-      for (let us of tvshow.userStatus) {
+      let userStatus: UserTvshowStatus | undefined;
+      for (const us of tvshow.userStatus) {
         if (us.userName == body.userName) {
           userStatus = us;
           break;
         }
       }
-      if (! userStatus) {
+      if (!userStatus) {
         userStatus = { userName: body.userName, currentStatus: SeenStatus.unknown };
         tvshow.userStatus.push(userStatus);
       }
@@ -860,20 +880,22 @@ export class Catalog {
   }
 
   public async setEpisodeStatus(request: FastifyRequest, reply: FastifyReply) {
-    let body: SetStatusMessage = request.body as SetStatusMessage;
-    let tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
+    const body: SetStatusMessage = request.body as SetStatusMessage;
+    const tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
     if (tvshow) {
-      let episode = tvshow.episodes.filter(e => e.filename == body.filename).pop();
+      const episode = tvshow.episodes.filter((e) => e.filename == body.filename).pop();
       if (episode) {
-        let userStatus: UserEpisodeStatus | undefined = undefined;
-        for (let us of episode.userStatus) {
+        let userStatus: UserEpisodeStatus | undefined;
+        for (const us of episode.userStatus) {
           if (us.userName == body.userName) {
             userStatus = us;
             break;
           }
         }
-        if (! userStatus) {
-          userStatus = { userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown };
+        if (!userStatus) {
+          userStatus = {
+            userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown,
+          };
           episode.userStatus.push(userStatus);
         }
         userStatus.currentStatus = body.status as SeenStatus;
@@ -889,8 +911,8 @@ export class Catalog {
   }
 
   public async setMovieAudience(request: FastifyRequest, reply: FastifyReply) {
-    let body: SetMovieAudienceMessage = request.body as SetMovieAudienceMessage;
-    let movie = this.tables.movies?.findOne({ filename: body.filename });
+    const body: SetMovieAudienceMessage = request.body as SetMovieAudienceMessage;
+    const movie = this.tables.movies?.findOne({ filename: body.filename });
     if (movie) {
       movie.audience = body.audience;
       this.tables.movies?.update(movie);
@@ -901,8 +923,8 @@ export class Catalog {
   }
 
   public async setTvshowAudience(request: FastifyRequest, reply: FastifyReply) {
-    let body: SetTvshowAudienceMessage = request.body as SetTvshowAudienceMessage;
-    let tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
+    const body: SetTvshowAudienceMessage = request.body as SetTvshowAudienceMessage;
+    const tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
     if (tvshow) {
       tvshow.audience = body.audience;
       this.tables.tvshows?.update(tvshow);
@@ -913,24 +935,24 @@ export class Catalog {
   }
 
   public async parseFilename(request: FastifyRequest, reply: FastifyReply) {
-    let body: FilenameMessage = request.body as FilenameMessage;
+    const body: FilenameMessage = request.body as FilenameMessage;
     const existingTvshows: { [key: string]: string } = {};
-    this.tables.tvshows?.find().forEach(tvshow => {
+    this.tables.tvshows?.find().forEach((tvshow) => {
       existingTvshows[`id${tvshow.tmdbid}`] = tvshow.foldername;
-    })
+    });
     const parsedFilename: ParsedFilenameResponse = { existingTvshows, ...extractMovieTitle(body.filename) };
 
     if (fs.existsSync(path.join(global.config.tmpPath, path.basename(body.filename)))) {
-      parsedFilename.asMovie = filenameParse(path.basename(body.filename).replace("[FR-EN]", "")); // supprime manuellement [FR-EN] qui est mal géré par la librairie
+      parsedFilename.asMovie = filenameParse(path.basename(body.filename).replace('[FR-EN]', '')); // supprime manuellement [FR-EN] qui est mal géré par la librairie
       parsedFilename.asTvshow = filenameParse(path.basename(body.filename), true) as ParsedShow;
-      let fileInfo: FileInfo = {
+      const fileInfo: FileInfo = {
         created: 0,
         filesize: -1,
-        video: { width: -1, height: -1, codec: "" },
+        video: { width: -1, height: -1, codec: '' },
         audio: [],
         subtitles: [],
-        duration: -1,            
-      }
+        duration: -1,
+      };
       fileInfo.rawData = await mediaInfo(fileInfo, path.join(global.config.tmpPath, path.basename(body.filename)), console.log);
       parsedFilename.fileInfo = fileInfo;
     }
@@ -954,8 +976,8 @@ export class Catalog {
   }
 
   public async reloadMovieMetadata(request: FastifyRequest, reply: FastifyReply) {
-    let body: FilenameMessage = request.body as FilenameMessage;
-    let movie = this.tables.movies?.findOne({ filename: body.filename });
+    const body: FilenameMessage = request.body as FilenameMessage;
+    const movie = this.tables.movies?.findOne({ filename: body.filename });
     if (movie) {
       movie.directors = [];
       movie.writers = [];
@@ -963,7 +985,7 @@ export class Catalog {
       movie.genres = [];
       movie.countries = [];
 
-      this.scanLogs = "";
+      this.scanLogs = '';
       const credits: DbCredit[] = await this.tmdbClient.getMovieData(movie);
       await mediaInfo(movie, path.join(this.moviesPath, movie.filename), this.log.bind(this));
       await this.insertCredits(credits);
@@ -973,8 +995,8 @@ export class Catalog {
   }
 
   public async fixMovieMetadata(request: FastifyRequest, reply: FastifyReply) {
-    let body: FixMovieMetadataMessage = request.body as FixMovieMetadataMessage;
-    let movie = this.tables.movies?.findOne({ filename: body.filename });
+    const body: FixMovieMetadataMessage = request.body as FixMovieMetadataMessage;
+    const movie = this.tables.movies?.findOne({ filename: body.filename });
     if (movie) {
       movie.tmdbid = body.tmdbId;
       movie.directors = [];
@@ -990,28 +1012,28 @@ export class Catalog {
   }
 
   public async reloadTvshowMetadata(request: FastifyRequest, reply: FastifyReply) {
-    let body: FixTvshowMetadataMessage = request.body as FixTvshowMetadataMessage;
-    let tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
+    const body: FixTvshowMetadataMessage = request.body as FixTvshowMetadataMessage;
+    const tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
     if (tvshow) {
       // tvshow.episodes = []; on ne veut pas perdre les seenStatus
       tvshow.seasons = [];
       tvshow.genres = [];
       tvshow.countries = [];
 
-      this.scanLogs = "";
+      this.scanLogs = '';
       if (tvshow.isSaga) {
         await this.tmdbClient.getCollectionData(tvshow);
       } else {
         await this.tmdbClient.getTvshowData(tvshow);
       }
-      for(let episode of tvshow.episodes) {
+      for (const episode of tvshow.episodes) {
         if (tvshow.isSaga) {
           await this.tmdbClient.addCollectionEpisode(tvshow, episode);
         } else {
           await this.tmdbClient.addTvshowEpisode(tvshow, episode);
         }
         await mediaInfo(episode, path.join(this.tvshowsPath, tvshow.foldername, episode.filename), this.log.bind(this));
-        if (episode.seasonNumber > 0 && tvshow.seasons.filter(s => s.seasonNumber == episode.seasonNumber).length === 0) {
+        if (episode.seasonNumber > 0 && tvshow.seasons.filter((s) => s.seasonNumber == episode.seasonNumber).length === 0) {
           const credits: DbCredit[] = await this.tmdbClient.addTvshowSeason(tvshow, episode.seasonNumber);
           await this.insertCredits(credits);
         }
@@ -1022,8 +1044,8 @@ export class Catalog {
   }
 
   public async fixTvshowMetadata(request: FastifyRequest, reply: FastifyReply) {
-    let body: FixTvshowMetadataMessage = request.body as FixTvshowMetadataMessage;
-    let tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
+    const body: FixTvshowMetadataMessage = request.body as FixTvshowMetadataMessage;
+    const tvshow = this.tables.tvshows?.findOne({ foldername: body.foldername });
     if (tvshow) {
       tvshow.tmdbid = body.tmdbId;
       tvshow.episodes = [];
@@ -1040,12 +1062,12 @@ export class Catalog {
   }
 
   public async renameFile(request: FastifyRequest, reply: FastifyReply) {
-    let newFilename = "";
-    let body: RenameFileMessage = request.body as RenameFileMessage;
-    let movie = this.tables.movies?.findOne({ filename: body.oldFilename });
+    let newFilename = '';
+    const body: RenameFileMessage = request.body as RenameFileMessage;
+    const movie = this.tables.movies?.findOne({ filename: body.oldFilename });
     if (movie) {
       try {
-        if (! await pathExists(path.join(this.moviesPath, body.newFilename))) { // vérifie que le newFilename n'existe pas encore
+        if (!await pathExists(path.join(this.moviesPath, body.newFilename))) { // vérifie que le newFilename n'existe pas encore
           await fs.promises.rename(path.join(this.moviesPath, body.oldFilename), path.join(this.moviesPath, body.newFilename));
           movie.filename = body.newFilename;
           this.tables.movies?.update(movie);
@@ -1060,14 +1082,14 @@ export class Catalog {
   }
 
   public async deleteFile(request: FastifyRequest, reply: FastifyReply) {
-    let newFilename = "";
-    let body: FilenameMessage = request.body as FilenameMessage;
-    let movie = this.tables.movies?.findOne({ filename: body.filename });
+    const newFilename = '';
+    const body: FilenameMessage = request.body as FilenameMessage;
+    const movie = this.tables.movies?.findOne({ filename: body.filename });
     if (movie) {
       try {
         await fs.promises.rename(
           path.join(this.moviesPath, movie.filename),
-          path.join(this.moviesPath, ".trash", movie.filename.split(path.sep).pop() || movie.filename)
+          path.join(this.moviesPath, '.trash', movie.filename.split(path.sep).pop() || movie.filename),
         );
         this.tables.movies?.remove(movie);
         this.lastUpdate = Date.now();
@@ -1083,11 +1105,11 @@ export class Catalog {
   }
 
   public async addWish(request: FastifyRequest, reply: FastifyReply) {
-    let body: WishMessage = request.body as WishMessage;
-    let wish = this.tables.wishes?.findOne({ tmdbid: body.tmdbid });
+    const body: WishMessage = request.body as WishMessage;
+    const wish = this.tables.wishes?.findOne({ tmdbid: body.tmdbid });
     if (wish) {
-      let userWish: UserWish | undefined = undefined;
-      for (let uw of wish.users) {
+      let userWish: UserWish | undefined;
+      for (const uw of wish.users) {
         if (uw.userName == body.userName) {
           userWish = uw;
           break;
@@ -1113,7 +1135,7 @@ export class Catalog {
   }
 
   public async removeWish(request: FastifyRequest, reply: FastifyReply) {
-    let body: WishMessage = request.body as WishMessage;
+    const body: WishMessage = request.body as WishMessage;
     let wish = this.tables.wishes?.findOne({ tmdbid: body.tmdbid });
     if (wish) {
       wish.users = wish.users.filter((w) => w.userName != body.userName);
@@ -1133,8 +1155,7 @@ export class Catalog {
   }
 
   public async checkSeedbox(request: FastifyRequest, reply: FastifyReply) {
-    if (this.seedbox && this.tables.downloads)
-      this.seedbox.downloadNewFiles(this.tables.downloads);
+    if (this.seedbox && this.tables.downloads) { this.seedbox.downloadNewFiles(this.tables.downloads); }
     reply.send({});
   }
 
@@ -1162,11 +1183,11 @@ export class Catalog {
       return reply.code(500).send({ error: 'Error uploading file' });
     }
   }
-  
+
   public async getTorrentList(request: FastifyRequest, reply: FastifyReply) {
     try {
       const list = await this.seedbox?.getTorrentList();
-      reply.send({ list })
+      reply.send({ list });
     } catch (error) {
       reply.status(500).send({ error });
     }
@@ -1175,7 +1196,7 @@ export class Catalog {
   public async getTorrentFilters(request: FastifyRequest, reply: FastifyReply) {
     try {
       const list = await this.seedbox?.getTorrentFilters();
-      reply.send({ list })
+      reply.send({ list });
     } catch (error) {
       reply.status(500).send({ error });
     }
@@ -1186,25 +1207,25 @@ export class Catalog {
       const seedboxQuota = await this.seedbox?.getQuota();
       const diskspace = await checkDiskSpace(global.config.tmpPath);
       const nasQuota = { free: diskspace.free, total: diskspace.size };
-      reply.send({ quotas: { seedbox: seedboxQuota, nas: nasQuota }})
+      reply.send({ quotas: { seedbox: seedboxQuota, nas: nasQuota } });
     } catch (error) {
       reply.status(500).send({ error });
     }
   }
 
   public async removeTorrent(request: FastifyRequest, reply: FastifyReply) {
-    const hash = (request.body as any).hash;
+    const { hash } = request.body as any;
     try {
       const list = await this.seedbox?.removeTorrent(hash);
-      reply.send({})
+      reply.send({});
     } catch (error) {
       reply.status(500).send({ error });
     }
   }
 
   public async ignoreDownload(request: FastifyRequest, reply: FastifyReply) {
-    let body: DownloadMessage = request.body as DownloadMessage;
-    let download = this.tables.downloads?.findOne({ path: body.path });
+    const body: DownloadMessage = request.body as DownloadMessage;
+    const download = this.tables.downloads?.findOne({ path: body.path });
     if (download) {
       download.ignored = !download.ignored;
       this.lastUpdate = Date.now();
@@ -1213,8 +1234,8 @@ export class Catalog {
   }
 
   public async deleteDownload(request: FastifyRequest, reply: FastifyReply) {
-    let body: DownloadMessage = request.body as DownloadMessage;
-    let download = this.tables.downloads?.findOne({ path: body.path });
+    const body: DownloadMessage = request.body as DownloadMessage;
+    const download = this.tables.downloads?.findOne({ path: body.path });
     if (this.tables.downloads && download) {
       this.tables.downloads.remove(download);
       this.lastUpdate = Date.now();
@@ -1223,11 +1244,11 @@ export class Catalog {
   }
 
   public async setAutoId(request: FastifyRequest, reply: FastifyReply) {
-    let body: AutoIdMessage = request.body as AutoIdMessage;
+    const body: AutoIdMessage = request.body as AutoIdMessage;
     const download = this.tables.downloads?.findOne({ path: body.path });
     if (!download) {
       reply.status(404);
-      return reply.send({ error: "download not found" });
+      return reply.send({ error: 'download not found' });
     }
     if (!download.autoId || download.autoId.username === body.autoId.username) {
       download.autoId = body.autoId;
@@ -1237,15 +1258,15 @@ export class Catalog {
   }
 
   public async importMovieDownload(request: FastifyRequest, reply: FastifyReply) {
-    let body: ImportMovieDownloadMessage = request.body as ImportMovieDownloadMessage;
+    const body: ImportMovieDownloadMessage = request.body as ImportMovieDownloadMessage;
     const download = this.tables.downloads?.findOne({ path: body.path });
     if (!download) {
       reply.status(404);
-      return reply.send({ error: "download not found" });
+      return reply.send({ error: 'download not found' });
     }
     const filename: string = path.basename(body.filename);
     const filepath: string = path.join(this.moviesPath, filename);
-    //const filepath: string = path.join(global.config.tmpPath, path.basename(body.path));
+    // const filepath: string = path.join(global.config.tmpPath, path.basename(body.path));
     if (this.tables.movies?.find({ filename }).length === 0) {
       try {
         await fs.promises.rename(path.join(global.config.tmpPath, path.basename(body.path)), filepath);
@@ -1260,8 +1281,8 @@ export class Catalog {
         const newMovie: DbMovie = {
           filename,
           tmdbid: body.tmdbId,
-          title: "",
-          originalTitle: "",
+          title: '',
+          originalTitle: '',
           year: body.year,
           duration: -1,
           directors: [],
@@ -1270,16 +1291,16 @@ export class Catalog {
           genres: [],
           countries: [],
           audience: body.audience === undefined ? 999 : body.audience,
-          synopsys: "",
-          backdropPath: "",
-          posterPath: "",
+          synopsys: '',
+          backdropPath: '',
+          posterPath: '',
           created: 0,
           filesize: -1,
-          video: { width: -1, height: -1, codec: "" },
+          video: { width: -1, height: -1, codec: '' },
           audio: [],
           subtitles: [],
           userStatus: [],
-          searchableContent: "",
+          searchableContent: '',
           rating: 0,
           ratingTs: 0,
         };
@@ -1296,38 +1317,38 @@ export class Catalog {
       }
     }
     reply.status(500);
-    return reply.send({ error: "File already exists" });
+    return reply.send({ error: 'File already exists' });
   }
 
   public async importTvshowDownload(request: FastifyRequest, reply: FastifyReply) {
-    let body: ImportTvshowDownloadMessage = request.body as ImportTvshowDownloadMessage;
+    const body: ImportTvshowDownloadMessage = request.body as ImportTvshowDownloadMessage;
     const download = this.tables.downloads?.findOne({ path: body.path });
     if (!download) {
       reply.status(404);
-      return reply.send({ error: "download not found" });
+      return reply.send({ error: 'download not found' });
     }
     const foldername: string = path.basename(body.foldername);
-    let folderpath: string = path.join(this.tvshowsPath, foldername);
+    const folderpath: string = path.join(this.tvshowsPath, foldername);
     const newTvshow: DbTvshow = {
       foldername,
       tmdbid: body.tmdbId,
-      title: "",
-      originalTitle: "",
+      title: '',
+      originalTitle: '',
       genres: [],
       countries: [],
       audience: body.audience === undefined ? 999 : body.audience,
-      synopsys: "",
-      backdropPath: "",
-      posterPath: "",
+      synopsys: '',
+      backdropPath: '',
+      posterPath: '',
       userStatus: [],
-      searchableContent: "",
+      searchableContent: '',
       episodes: [],
       seasons: [],
       isSaga: false,
       createdMin: 0,
       createdMax: 0,
-      airDateMin: "",
-      airDateMax: "",
+      airDateMin: '',
+      airDateMax: '',
       rating: 0,
       ratingTs: 0,
     };
@@ -1343,7 +1364,7 @@ export class Catalog {
         }
       } else if (fs.existsSync(path.join(folderpath, path.basename(body.path)))) {
         reply.status(500);
-        return reply.send({ error: "File already exists" });
+        return reply.send({ error: 'File already exists' });
       }
       await fs.promises.rename(path.join(global.config.tmpPath, path.basename(body.path)), path.join(folderpath, path.basename(body.path)));
       this.lastUpdate = Date.now();
@@ -1360,4 +1381,3 @@ export class Catalog {
     return reply.send({ newTvshow });
   }
 }
-

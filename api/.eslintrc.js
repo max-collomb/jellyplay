@@ -15,6 +15,6 @@ module.exports = {
     '@typescript-eslint',
   ],
   rules: {
-    'no-console': false
+    'no-console': 'off',
   },
 };

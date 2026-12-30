@@ -1,15 +1,18 @@
-import { exec } from 'child_process';
+import { configDir } from './prepare-mpv';
+import { spawn } from 'child_process';
 import { MpvApi } from './mpv-api';
 import { ctx } from './context';
-
-let isMpvRunning = false;
 
 export function handleMpvUri(uri: string, basicLogin: string, basicPassword: string, executeJavaScript: (js: string) => void): Promise<void> {
   const regex = /mpv(s?):\/\/(.*)\?pos=(\d*)(&hasSrt)?/;
   const match = regex.exec(uri);
 
   if (match) {
-    if (isMpvRunning) {
+    if (ctx.mpvBusy === 'updating') {
+      executeJavaScript('window.alert("Mise à jour de MPV en cours. Réessayez dans quelques instants.");');
+      return Promise.resolve();
+    }
+    if (ctx.mpvBusy) {
       executeJavaScript('window._playerAlreadyRunning(); console.log("MPV is already launched");');
       return Promise.resolve();
     }
@@ -21,22 +24,19 @@ export function handleMpvUri(uri: string, basicLogin: string, basicPassword: str
     console.log('url = ' + url);
     console.log('position = ' + position);
 
-    // Préparer les arguments
-    const cmd = [
-      `"${ctx.mpvPath}"`,
-      `"${url}"`,
-      `--http-header-fields="Authorization: Basic ${Buffer.from(basicLogin + ':' + basicPassword).toString('base64')}"`,
-      position > -1 ? `--start=${position}` : '',
-      srtUrl ? `--sub-file="${srtUrl}"` : '',
-      `--input-ipc-server=${ctx.mpvIpcSocket}`,
-    ].filter((arg) => arg !== ''); // Supprimer les arguments vides
-
-    executeJavaScript(`console.log(${JSON.stringify(cmd.join(' '))});`);
+    const args = [
+      ...(process.platform === 'win32' ? ['--config-dir=' + configDir] : []),
+      '--http-header-fields=Authorization: Basic ' + Buffer.from(basicLogin + ':' + basicPassword).toString('base64'),
+      ...(position > -1 ? ['--start=' + position] : []),
+      ...(srtUrl ? ['--sub-file=' + srtUrl] : []),
+      '--input-ipc-server=' + ctx.mpvIpcSocket,
+      url,
+    ];
 
     try {
-      // Lancer mpv
-      const proc = exec(cmd.join(' '));
-      isMpvRunning = true;
+      const proc = spawn(ctx.mpvPath, args, { stdio: 'ignore', windowsHide: true });
+      proc.on('error', error => console.error('mpv', error));
+      ctx.mpvBusy = 'playing';
 
       new MpvApi((position) => {
         // Utilisez le mécanisme approprié pour mettre à jour votre webView
@@ -45,8 +45,8 @@ export function handleMpvUri(uri: string, basicLogin: string, basicPassword: str
 
       // Attendre que le processus se termine
       return new Promise<void>((resolve) => {
-        proc.on('exit', (code) => {
-          isMpvRunning = false;
+        proc.on('close', (code) => {
+          ctx.mpvBusy = undefined;
           executeJavaScript(`window._exited(); console.log("exited with code ${code}");`);
           resolve();
         });

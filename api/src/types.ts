@@ -1,6 +1,8 @@
-import { SeenStatus, MediaType } from './enums';
+import { Collection } from 'lokijs';
 import { ParsedShow, ParsedMovie } from '@ctrl/video-filename-parser';
-export { ParsedShow, ParsedMovie } from '@ctrl/video-filename-parser';
+import { SeenStatus, MediaType } from './enums';
+
+export type { ParsedShow, ParsedMovie } from '@ctrl/video-filename-parser';
 
 export type Config = {
   auth: string,

@@ -33,6 +33,10 @@ export interface ElectronAPI {
   submitAuth: (config: Auth) => void;
   getPendingVersion: () => Promise<string>;
   checkForUpdates: () => void;
+  getClientInfo: () => Promise<{ version: string; published?: string }>;
+  getMpvInfo?: () => Promise<{ active: number; pending: number }>;
+  checkForMpvUpdates?: () => Promise<void>;
+  applyMpvUpdate?: () => Promise<void>;
   updateAndRestart: () => void;
 }
 

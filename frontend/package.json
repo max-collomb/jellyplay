@@ -27,6 +27,7 @@
     "typescript": "^5.8.3"
   },
   "scripts": {
+    "lint": "eslint --ext .ts,.tsx src",
     "build": "npx parcel build ./src/index.html --public-url ./",
     "watch": "npx parcel watch ./src/index.html --public-url ./"
   }

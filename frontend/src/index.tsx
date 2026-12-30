@@ -15,6 +15,10 @@ declare global {
     _playerAlreadyRunning: () => void;
     electronAPI: {
       checkForUpdates: () => void;
+      getClientInfo?: () => Promise<{ version: string; published?: string }>;
+      getMpvInfo?: () => Promise<{ active: number; pending: number }>;
+      checkForMpvUpdates?: () => Promise<void>;
+      applyMpvUpdate?: () => Promise<void>;
     }
   }
 }

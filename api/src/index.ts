@@ -15,7 +15,7 @@ declare global {
 }
 
 export async function main() {
-  console.log("main begin");
+  console.log('main begin');
   global.config = JSON.parse(fs.readFileSync(path.join(rootPath, 'config.json'), 'utf8'));
 
   const catalog: Catalog = new Catalog({
@@ -40,17 +40,16 @@ export async function main() {
       localPath: global.config.tmpPath,
     });
     catalog.seedbox = seedbox;
-    if (catalog.tables.downloads)
-      seedbox.downloadNewFiles(catalog.tables.downloads);
+    if (catalog.tables.downloads) { seedbox.downloadNewFiles(catalog.tables.downloads); }
     cron.schedule(
       '*/5 * * * *',
       () => {
-        if (catalog.tables.downloads)
-          seedbox.downloadNewFiles(catalog.tables.downloads);
-      });
+        if (catalog.tables.downloads) { seedbox.downloadNewFiles(catalog.tables.downloads); }
+      },
+    );
   }
 
-  console.log("main end");
+  console.log('main end');
 }
 
 main();

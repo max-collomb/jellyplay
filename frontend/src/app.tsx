@@ -34,7 +34,13 @@ import Downloads from './downloads';
 const SCAN_POLL_INTERVAL: number = 1000;
 
 type AppProps = {};
+const releaseDate = (date: string | number) => new Date(date).toLocaleDateString('fr-FR');
 type AppState = {
+  clientInfo?: { version: string; published?: string };
+  mpvInfo?: { active: number; pending: number };
+  mpvBusy?: boolean;
+  mpvMessage?: string;
+  mpvError?: boolean;
   users: DbUser[];
   optionsVisible: boolean;
   route: MatchedRoute;
@@ -135,6 +141,12 @@ export default class App extends React.Component<AppProps, AppState> {
 
   handleOptionsToggle(isVisible: boolean): void {
     this.setState({ optionsVisible: isVisible });
+    if (!isVisible) return;
+    const { mpvBusy } = this.state;
+    window.electronAPI?.getClientInfo?.()
+      .then((clientInfo) => this.setState({ clientInfo }))
+      .catch(() => this.setState({ clientInfo: undefined }));
+    if (!mpvBusy && window.electronAPI?.getMpvInfo) this.updateMpv('status');
   }
 
   handleUserSelected(user?: DbUser): void {
@@ -184,6 +196,39 @@ export default class App extends React.Component<AppProps, AppState> {
     }
   }
 
+  async updateMpv(action: 'status' | 'check' | 'apply') {
+    const api = window.electronAPI;
+    this.setState({ mpvBusy: true, mpvMessage: '', mpvError: false });
+    let failed = false;
+    try {
+      if (action === 'apply') await api.applyMpvUpdate!();
+      if (action === 'check') await api.checkForMpvUpdates!();
+    } catch (error) {
+      failed = true;
+      let mpvMessage = 'Échec de la recherche ou du téléchargement de MPV. Réessayez plus tard.';
+      if (action === 'apply') {
+        mpvMessage = String(error).includes('MPV_PLAYING')
+          ? 'Lecture en cours. Fermez MPV puis réessayez.'
+          : 'Impossible d’appliquer la mise à jour. Vérifiez que MPV est fermé puis réessayez.';
+      }
+      this.setState({ mpvError: true, mpvMessage });
+    }
+    try {
+      const mpvInfo = await api.getMpvInfo!();
+      this.setState({ mpvInfo });
+      if (!failed && action !== 'status') {
+        this.setState({
+          mpvMessage: action === 'apply' ? 'MPV mis à jour.'
+            : mpvInfo.pending ? 'Mise à jour MPV prête à installer.' : 'MPV est à jour.',
+        });
+      }
+    } catch {
+      this.setState({ mpvInfo: undefined, mpvError: true, mpvMessage: 'Impossible de lire la version de MPV. Rouvrez ce panneau pour réessayer.' });
+    } finally {
+      this.setState({ mpvBusy: false });
+    }
+  }
+
   initPollScan(finished: boolean) {
     if (finished) {
       ctx.apiClient.clearCache();
@@ -208,6 +253,7 @@ export default class App extends React.Component<AppProps, AppState> {
   render(): JSX.Element {
     const {
       users, route, orderBy, search, searchInputValue, scanning, scanLogs, optionsVisible, downloadCount,
+      clientInfo, mpvInfo, mpvBusy, mpvMessage, mpvError,
     } = this.state;
     let content: JSX.Element = <div />;
     if (!users.length) {
@@ -267,7 +313,7 @@ export default class App extends React.Component<AppProps, AppState> {
               onChange={this.handleSearchChange.bind(this)}
               onKeyDown={this.handleSearchKeyDown.bind(this)}
             />
-            <Button variant="dark" style={{ lineHeight: '18px' }} onClick={this.handleSearchClick.bind(this)}><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" /></svg></Button>
+            <Button variant="dark" style={{ lineHeight: '18px' }} onClick={this.handleSearchClick.bind(this)}><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" /></svg></Button>
           </InputGroup>
           <hr className="d-md-none" />
           <Offcanvas.Title>Tri</Offcanvas.Title>
@@ -309,8 +355,40 @@ export default class App extends React.Component<AppProps, AppState> {
               </ButtonGroup>
             </ButtonToolbar>
             <ButtonToolbar className={`my-3${window.electronAPI ? '' : ' d-none'}`}>
-              <Button variant="outline-secondary" className="flex-fill" onClick={() => { window.electronAPI.checkForUpdates(); this.setState({ optionsVisible: false }); }}>Rechercher des mises à jour</Button>
+              <ButtonGroup className="flex-fill">
+                <Button variant="outline-secondary" onClick={() => { window.electronAPI.checkForUpdates(); this.setState({ optionsVisible: false }); }}>
+                  Rech. màj Jellyplay
+                  {clientInfo && (
+                  <small className="d-block">
+                    v
+                    {clientInfo.version}
+                    {clientInfo.published && ` · ${releaseDate(clientInfo.published)}`}
+                  </small>
+                  )}
+                </Button>
+                <Button
+                  variant={mpvInfo?.pending ? 'outline-success' : 'outline-secondary'}
+                  disabled={mpvBusy || !window.electronAPI?.checkForMpvUpdates || (!!window.electronAPI?.getMpvInfo && !mpvInfo)}
+                  onClick={() => (window.electronAPI.getMpvInfo ? this.updateMpv(mpvInfo?.pending ? 'apply' : 'check') : window.electronAPI.checkForMpvUpdates?.())}
+                >
+                  {mpvBusy && <Spinner size="sm" animation="border" className="me-1" />}
+                  {mpvInfo?.pending ? 'Appliquer la màj MPV' : 'Rech. màj MPV'}
+                  {mpvInfo && (
+                  <small className="d-block">
+                    Installée :
+                    {releaseDate(mpvInfo.active)}
+                  </small>
+                  )}
+                  {!!mpvInfo?.pending && (
+                  <small className="d-block">
+                    Prête :
+                    {releaseDate(mpvInfo.pending)}
+                  </small>
+                  )}
+                </Button>
+              </ButtonGroup>
             </ButtonToolbar>
+            {mpvMessage && <p role="status" className={mpvError ? 'text-danger' : 'text-success'}>{mpvMessage}</p>}
             <ButtonToolbar className="my-3">
               <Button variant="outline-secondary" className={`flex-fill${ctx.user?.admin && !scanning ? '' : ' disabled'}`} onClick={this.handleScanClick.bind(this)}>Scanner la bibliothèque</Button>
               <Spinner animation="border" role="status" className={scanning ? 'ms-3' : 'd-none'} />
