@@ -10,8 +10,5 @@
   "seedboxPort": 0,
   "seedboxUser": "",
   "seedboxPassword": "",
-  "seedboxPath": "",
-  "yggUrl": "",
-  "yggUser": "",
-  "yggPwd": "",
+  "seedboxPath": ""
 }

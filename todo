@@ -17,9 +17,9 @@ V2.0
 [x] Faire fonctionner `browser://` hors Electron
 [x] [api] Modernisation des dépendances (bump dernières versions)
 [x] [client-electron] Modernisation des dépendances (bump dernière version)
-[ ] [frontend] Modernisation des dépendances (bump dernière version)
+[x] [frontend] Modernisation des dépendances (bump dernière version)
+[x] Suppression YGG
 [ ] Nouveau dossier `shared` avec les contracts / codes communs à `api` et `frontend`
-[ ] Suppression YGG
 [ ] [frontend] Meilleur gestion du scroll au retour arrière (utilisation )
 [ ] [frontend] navigation avec les flèches du clavier + entrée + back
 [ ] [frontend] améliorer l'affichage sur mobile

@@ -10,7 +10,6 @@ import Rating from './rating';
 import TmdbCasting from './tmdb-casting';
 import type { MovieDetails } from './tmdb-client';
 import TmdbMovieRecommandations from './tmdb-movie-recommandations';
-import YggSearch from './ygg-search';
 import YoutubeVideos from './youtube-videos';
 
 type TmdbMovieDetailsProps = {
@@ -397,10 +396,14 @@ export default class TmdbMovieDetails extends React.Component<TmdbMovieDetailsPr
               <YoutubeVideos search={movie?.title || ''} />
             </Tab>
             <Tab eventKey="search" title="Télécharger">
-              <YggSearch
-                search={movie?.title || ''}
-                category={movie?.genres?.find((genre) => genre.name === 'Animation') ? 'animation' : 'movies'}
-              />
+              <div
+                className="text-center py-5 display-4"
+                role="img"
+                aria-label="Fonctionnalité en travaux"
+                title="Fonctionnalité en travaux"
+              >
+                🚧
+              </div>
             </Tab>
           </Tabs>
         </div>

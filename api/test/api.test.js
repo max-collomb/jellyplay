@@ -53,7 +53,7 @@ test('API locale', async (t) => {
   });
   const result = await server.inject({
     method: 'POST',
-    url: '/ygg/download',
+    url: '/catalog/downloads/add_torrent',
     headers: { ...headers, ...Object.fromEntries(request.headers) },
     payload: Buffer.from(await request.arrayBuffer()),
   });

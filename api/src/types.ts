@@ -18,9 +18,6 @@ export type Config = {
   seedboxUser: string;
   seedboxPassword: string;
   seedboxPath: string;
-  yggUrl: string;
-  yggUser: string;
-  yggPwd: string;
 };
 
 export type DbUser = {

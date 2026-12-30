@@ -15,6 +15,6 @@ export default defineConfig({
   ],
   server: {
     fs: { allow: ['.', '../api/src'] },
-    proxy: Object.fromEntries(['/catalog', '/images', '/files', '/ygg'].map((path) => [path, 'http://127.0.0.1:3000'])),
+    proxy: Object.fromEntries(['/catalog', '/images', '/files'].map((path) => [path, 'http://127.0.0.1:3000'])),
   },
 });

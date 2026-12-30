@@ -194,7 +194,7 @@ export const startHttp = async (rootPath: string, catalog: Catalog, listen = tru
     server.get('/catalog/downloads/seedbox_filters', catalog.getTorrentFilters.bind(catalog));
     server.get('/catalog/downloads/quotas', catalog.getQuotas.bind(catalog));
 
-    server.post('/ygg/download', catalog.addTorrentFileToSeedbox.bind(catalog));
+    server.post('/catalog/downloads/add_torrent', catalog.addTorrentFileToSeedbox.bind(catalog));
 
     server.post('/catalog/movie/set_status', catalog.setMovieStatus.bind(catalog));
     server.post('/catalog/tvshow/set_status', catalog.setTvshowStatus.bind(catalog));

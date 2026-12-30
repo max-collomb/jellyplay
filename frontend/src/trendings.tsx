@@ -9,7 +9,6 @@ import type { DbUser, DbWish, UserWish } from '../../api/src/types';
 import { ctx } from './common';
 import Rating from './rating';
 import type { Trending } from './tmdb-client';
-import { YggFrame } from './ygg-frame';
 
 type TrendingProps = {
   users: DbUser[];
@@ -18,7 +17,6 @@ type TrendingState = {
   wishes?: DbWish[];
   trending?: Trending;
   trendingTimeWindow: 'day' | 'week';
-  topsTimeWindow: 'day' | 'week' | 'month';
 };
 
 export default class Trendings extends React.Component<TrendingProps, TrendingState> {
@@ -26,12 +24,6 @@ export default class Trendings extends React.Component<TrendingProps, TrendingSt
     super(props);
     this.state = {
       trendingTimeWindow: localStorage.getItem('trendingTimeWindow') === 'day' ? 'day' : 'week',
-      topsTimeWindow:
-        localStorage.getItem('topsTimeWindow') === 'month'
-          ? 'month'
-          : localStorage.getItem('topsTimeWindow') === 'week'
-            ? 'week'
-            : 'day',
     };
     this.refreshWishes();
     // ctx.eventBus.replace('will-navigate', ctx.router.saveScrollPosition.bind(ctx.router));
@@ -69,11 +61,6 @@ export default class Trendings extends React.Component<TrendingProps, TrendingSt
     this.setState({ trendingTimeWindow: timeWidow, trending: undefined }, this.refreshTrending.bind(this));
   }
 
-  handleTopsTimeWindowClick(timeWidow: 'day' | 'week' | 'month'): void {
-    localStorage.setItem('topsTimeWindow', timeWidow);
-    this.setState({ topsTimeWindow: timeWidow });
-  }
-
   refreshWishes(): void {
     ctx.apiClient.getWishes().then((wishes) => {
       this.setState({ wishes });
@@ -86,7 +73,7 @@ export default class Trendings extends React.Component<TrendingProps, TrendingSt
   }
 
   render(): React.JSX.Element {
-    const { wishes, trending, trendingTimeWindow, topsTimeWindow } = this.state;
+    const { wishes, trending, trendingTimeWindow } = this.state;
     const { users } = this.props;
 
     let wishesJsx: React.JSX.Element | null = null;
@@ -280,40 +267,10 @@ export default class Trendings extends React.Component<TrendingProps, TrendingSt
       );
     }
 
-    const topsJsx = (
-      <>
-        <h4 className="section-title">
-          Top torrents
-          <ButtonGroup className="ms-5">
-            <Button
-              variant={topsTimeWindow === 'day' ? 'secondary' : 'outline-secondary'}
-              onClick={this.handleTopsTimeWindowClick.bind(this, 'day')}
-            >
-              Aujourd&#39;hui
-            </Button>
-            <Button
-              variant={topsTimeWindow === 'week' ? 'secondary' : 'outline-secondary'}
-              onClick={this.handleTopsTimeWindowClick.bind(this, 'week')}
-            >
-              Cette semaine
-            </Button>
-            <Button
-              variant={topsTimeWindow === 'month' ? 'secondary' : 'outline-secondary'}
-              onClick={this.handleTopsTimeWindowClick.bind(this, 'month')}
-            >
-              Ce mois-ci
-            </Button>
-          </ButtonGroup>
-        </h4>
-        <YggFrame url={`/top/${topsTimeWindow}`} style={{ width: '100%', height: '80vh', minHeight: '720px' }} />
-      </>
-    );
-
     return (
       <>
         {wishesJsx}
         {trendingJsx}
-        {topsJsx}
       </>
     );
   }

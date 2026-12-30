@@ -707,9 +707,6 @@ export class Catalog {
         seedboxUser: '',
         seedboxPassword: '',
         seedboxPath: '',
-        yggUrl: global.config.yggUrl,
-        yggUser: global.config.yggUser,
-        yggPwd: global.config.yggPwd,
       },
     });
   }
