@@ -1,16 +1,27 @@
+import type { MovieResult, TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
-import { MovieResult, TvResult } from 'moviedb-promise/dist/request-types';
-
-import {
-  AudioInfo, Config, DbDownload, DbMovie, DbTvshow, DbUser, Episode, FileInfo, UserMovieStatus, UserEpisodeStatus, UserTvshowStatus, VideoInfo, ParsedFilenameResponse,
-} from '../../api/src/types';
 import { SeenStatus } from '../../api/src/enums';
+import type {
+  AudioInfo,
+  Config,
+  DbDownload,
+  DbMovie,
+  DbTvshow,
+  DbUser,
+  Episode,
+  FileInfo,
+  ParsedFilenameResponse,
+  UserEpisodeStatus,
+  UserMovieStatus,
+  UserTvshowStatus,
+  VideoInfo,
+} from '../../api/src/types';
 
-import { apiClient, ApiClient } from './api-client';
-import { router, Router } from './router';
-import { tmdbClient, TmdbClient } from './tmdb-client';
-import { youtubeClient, YoutubeClient } from './youtube-client';
-import { eventBus, EventBus } from './event-bus';
+import { type ApiClient, apiClient } from './api-client';
+import { type EventBus, eventBus } from './event-bus';
+import { type Router, router } from './router';
+import { type TmdbClient, tmdbClient } from './tmdb-client';
+import { type YoutubeClient, youtubeClient } from './youtube-client';
 
 export type Context = {
   config: Config;
@@ -67,31 +78,55 @@ export interface CustomToggleProps {
   onClick: (evt: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
-export const MoreToggle = React.forwardRef<HTMLAnchorElement, CustomToggleProps>(({ children, onClick }, ref: React.LegacyRef<HTMLAnchorElement>) => (
-  <a
-    href=""
-    ref={ref}
-    className="link-light me-3"
-    onClick={(e) => {
-      e.preventDefault();
-      onClick(e);
-    }}
-  >
-    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
-      <path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" />
-    </svg>
-    { children }
-  </a>
-));
+export const MoreToggle = React.forwardRef<HTMLAnchorElement, CustomToggleProps>(
+  ({ children, onClick }, ref: React.LegacyRef<HTMLAnchorElement>) => (
+    <a
+      href=""
+      ref={ref}
+      className="link-light me-3"
+      onClick={(e) => {
+        e.preventDefault();
+        onClick(e);
+      }}
+    >
+      <svg
+        aria-hidden="true"
+        xmlns="http://www.w3.org/2000/svg"
+        width="40"
+        height="40"
+        fill="currentColor"
+        viewBox="0 0 16 16"
+      >
+        <path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" />
+      </svg>
+      {children}
+    </a>
+  ),
+);
 
-export const MultiItem = React.forwardRef<HTMLElement, CustomToggleProps>(({ children, onClick }, ref: React.LegacyRef<HTMLElement>) => <span ref={ref} className="d-block text-nowrap p-2" onClick={onClick}>{children}</span>);
+export const MultiItem = React.forwardRef<HTMLElement, CustomToggleProps>(
+  ({ children, onClick }, ref: React.LegacyRef<HTMLElement>) => (
+    <span ref={ref} className="d-block text-nowrap p-2" onClick={onClick}>
+      {children}
+    </span>
+  ),
+);
 
 export function cleanString(s: string): string {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
 export function cleanFileName(fileName: string): string {
-  return fileName.replace(/[<>:"/\\|?*\x00-\x1F]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  return (
+    fileName
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: Strip invalid filename characters.
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+  );
 }
 
 export function getMovieLanguage(movie: DbMovie): string {
@@ -114,7 +149,6 @@ export function getUserMovieStatus(movie: DbMovie, user?: DbUser): UserMovieStat
   for (const userStatus of movie.userStatus) {
     if (userStatus.userName === (user || ctx.user)?.name) {
       return userStatus;
-      break;
     }
   }
   return null;
@@ -125,9 +159,13 @@ function getMoviePosition(movie: DbMovie): number {
   return userStatus?.position || 0;
 }
 
-export function getMovieProgress(movie: DbMovie): JSX.Element {
+export function getMovieProgress(movie: DbMovie): React.JSX.Element | null {
   const position: number = getMoviePosition(movie);
-  return position > 0 ? <div className="progress-bar"><div style={{ width: `${Math.round(100 * (position / movie.duration))}%` }} /></div> : <></>;
+  return position > 0 ? (
+    <div className="progress-bar">
+      <div style={{ width: `${Math.round(100 * (position / movie.duration))}%` }} />
+    </div>
+  ) : null;
 }
 
 // Compatibilité avec les anciennes versions des clients de bureau.
@@ -144,14 +182,19 @@ export function playMovie(movie: DbMovie): void {
   const hasSrt = movie.subtitles.includes('SRT');
   if (supportsCustomSchemes() && ctx.user) {
     const url = `mpv${document.location.protocol === 'https:' ? 's' : ''}://${document.location.host}/files/movie/${encodeURIComponent(path)}?pos=${pos === undefined ? '' : pos}${hasSrt ? '&hasSrt' : ''}`;
-    console.log(url); // eslint-disable-line no-console
+    console.log(url);
     document.location.href = url;
   } else {
-    navigator.clipboard.writeText(`${document.location.protocol}//${document.location.host}/files/movie/${encodeURIComponent(path)}`).then(() => {
-      alert('Le chemin a été copié dans le presse-papier'); // eslint-disable-line no-alert
-    }, () => {
-      alert('La copie du chemin dans le presse-papier a échoué'); // eslint-disable-line no-alert
-    });
+    navigator.clipboard
+      .writeText(`${document.location.protocol}//${document.location.host}/files/movie/${encodeURIComponent(path)}`)
+      .then(
+        () => {
+          alert('Le chemin a été copié dans le presse-papier');
+        },
+        () => {
+          alert('La copie du chemin dans le presse-papier a échoué');
+        },
+      );
   }
 }
 
@@ -177,7 +220,9 @@ export function getEpisodeCount(tvshow: DbTvshow): string {
 
 export function getEpisodeByFilename(tvshow: DbTvshow, filename: string): Episode | null {
   for (const episode of tvshow.episodes) {
-    if (episode.filename === filename) { return episode; }
+    if (episode.filename === filename) {
+      return episode;
+    }
   }
   return null;
 }
@@ -185,7 +230,11 @@ export function getEpisodeByFilename(tvshow: DbTvshow, filename: string): Episod
 export function getEpisodeDuration(episode: Episode): string {
   if (episode.duration) {
     const minutes = Math.trunc(episode.duration / 60);
-    return (minutes >= 60 ? `${Math.floor(minutes / 60)}h` : '') + (minutes % 60).toString().padStart(2, '0') + (minutes >= 60 ? '' : 'm');
+    return (
+      (minutes >= 60 ? `${Math.floor(minutes / 60)}h` : '') +
+      (minutes % 60).toString().padStart(2, '0') +
+      (minutes >= 60 ? '' : 'm')
+    );
   }
   return '';
 }
@@ -194,7 +243,6 @@ export function getTvshowUserStatus(tvshow: DbTvshow, user?: DbUser): UserTvshow
   for (const userStatus of tvshow.userStatus) {
     if (userStatus.userName === (user || ctx.user)?.name) {
       return userStatus;
-      break;
     }
   }
   return null;
@@ -204,7 +252,6 @@ export function getEpisodeUserStatus(episode: Episode, user?: DbUser): UserEpiso
   for (const userStatus of episode.userStatus) {
     if (userStatus.userName === (user || ctx.user)?.name) {
       return userStatus;
-      break;
     }
   }
   return null;
@@ -215,9 +262,13 @@ export function getEpisodePosition(episode: Episode): number {
   return userStatus?.position || 0;
 }
 
-export function getEpisodeProgress(episode: Episode): JSX.Element {
+export function getEpisodeProgress(episode: Episode): React.JSX.Element | null {
   const position: number = getEpisodePosition(episode);
-  return position > 0 ? <div className="progress-bar"><div style={{ width: `${Math.round(100 * (position / episode.duration))}%` }} /></div> : <></>;
+  return position > 0 ? (
+    <div className="progress-bar">
+      <div style={{ width: `${Math.round(100 * (position / episode.duration))}%` }} />
+    </div>
+  ) : null;
 }
 
 export function selectCurrentEpisode(tvshow: DbTvshow): Episode | undefined {
@@ -225,7 +276,11 @@ export function selectCurrentEpisode(tvshow: DbTvshow): Episode | undefined {
     .slice(0)
     .filter((e) => {
       const us: UserEpisodeStatus | null = getEpisodeUserStatus(e);
-      return !us || (us && (((us.seenTs.length === 0) && (us.currentStatus !== SeenStatus.seen)) || (us.currentStatus === SeenStatus.toSee)));
+      return (
+        !us ||
+        (us &&
+          ((us.seenTs.length === 0 && us.currentStatus !== SeenStatus.seen) || us.currentStatus === SeenStatus.toSee))
+      );
     })
     .sort((a, b) => {
       if (a.seasonNumber === b.seasonNumber) return (a.episodeNumbers[0] || 0) - (b.episodeNumbers[0] || 0);
@@ -247,34 +302,22 @@ export function renderFileSize(size: number): string {
   return `${(size / 1024 ** i).toFixed(1)} ${['o', 'ko', 'Mo', 'Go', 'To'][i]}`;
 }
 
-export function renderVideoInfos(video: VideoInfo): JSX.Element {
+export function renderVideoInfos(video: VideoInfo): React.JSX.Element {
   return (
     <>
-      {video.width}
-      {' '}
-      &times;
-      {' '}
-      {video.height}
-      {' '}
-      {video.codec}
+      {video.width} &times; {video.height} {video.codec}
     </>
   );
 }
 
-export function renderAudioInfos(audios: AudioInfo[]): JSX.Element {
+export function renderAudioInfos(audios: AudioInfo[]): React.JSX.Element {
   return (
     <>
       {audios.map((audio, idx, all) => (
-        // eslint-disable-next-line react/no-array-index-key
+        // biome-ignore lint/suspicious/noArrayIndexKey: Static audio tracks can have identical metadata.
         <React.Fragment key={`${audio.lang}${idx}`}>
-          {audio.lang}
-          {' '}
-          {audio.ch}
-          ch
-          {' '}
-          {audio.codec}
-          {' '}
-          {idx < all.length - 1 ? ', ' : null}
+          {audio.lang} {audio.ch}
+          ch {audio.codec} {idx < all.length - 1 ? ', ' : null}
         </React.Fragment>
       ))}
     </>
@@ -286,17 +329,27 @@ export function playTvshow(tvshow: DbTvshow, episode: Episode | undefined): Epis
   if (ep) {
     const path = `${tvshow.foldername}/${ep.filename}`;
     if (supportsCustomSchemes() && ctx.user) {
-      window._setPosition = ctx.apiClient.setEpisodePosition.bind(ctx.apiClient, tvshow.foldername, ep.filename, ctx.user?.name);
+      window._setPosition = ctx.apiClient.setEpisodePosition.bind(
+        ctx.apiClient,
+        tvshow.foldername,
+        ep.filename,
+        ctx.user?.name,
+      );
       const hasSrt = ep.subtitles.includes('SRT');
       const url = `mpv${document.location.protocol === 'https:' ? 's' : ''}://${document.location.host}/files/tvshow/${encodeURIComponent(path)}?pos=${getEpisodePosition(ep)}${hasSrt ? '&hasSrt' : ''}`;
-      console.log(url); // eslint-disable-line no-console
+      console.log(url);
       document.location.href = url;
     } else {
-      navigator.clipboard.writeText(`${document.location.protocol}//${document.location.host}/files/tvshow/${encodeURIComponent(path)}`).then(() => {
-        alert('Le chemin a été copié dans le presse-papier'); // eslint-disable-line no-alert
-      }, () => {
-        alert('La copie du chemin dans le presse-papier a échoué'); // eslint-disable-line no-alert
-      });
+      navigator.clipboard
+        .writeText(`${document.location.protocol}//${document.location.host}/files/tvshow/${encodeURIComponent(path)}`)
+        .then(
+          () => {
+            alert('Le chemin a été copié dans le presse-papier');
+          },
+          () => {
+            alert('La copie du chemin dans le presse-papier a échoué');
+          },
+        );
     }
   }
   return episode;
@@ -352,12 +405,18 @@ export async function parseFilename(path: string): Promise<ParsedFilename> {
     fileInfo: data.fileInfo,
     existingTvshows: data.existingTvshows,
     mediaType: isTvshow ? 'tvshow' : 'movie',
-    title: isTvshow ? (data.asTvshow?.title || data.title) : (data.asMovie?.title || data.title),
-    year: isTvshow ? '' : (data.asMovie?.year || data.year || ''),
+    title: isTvshow ? data.asTvshow?.title || data.title : data.asMovie?.title || data.title,
+    year: isTvshow ? '' : data.asMovie?.year || data.year || '',
   };
 }
 
-export function generateFilename(title: string, year: string, originalLang: string, fileInfo: FileInfo | undefined, path0: string): string {
+export function generateFilename(
+  title: string,
+  year: string,
+  originalLang: string,
+  fileInfo: FileInfo | undefined,
+  path0: string,
+): string {
   const path = path0.toLowerCase();
   const duration = Math.round((fileInfo?.duration || 0) / 60);
   let definition = ' ';
@@ -401,11 +460,18 @@ export function generateFilename(title: string, year: string, originalLang: stri
   } else if (hasEN && hasFRsubs) {
     language = 'vost';
   }
-  return cleanFileName(`${title} (${year}) [${duration}'${definition}${language}]${path.substring(path.lastIndexOf('.'))}`);
+  return cleanFileName(
+    `${title} (${year}) [${duration}'${definition}${language}]${path.substring(path.lastIndexOf('.'))}`,
+  );
 }
 
-export function generateFoldername(title: string, existingTvshows: { [key: string]: string } | undefined, id?: number, includeId: boolean = false): string {
-  if (id && existingTvshows && existingTvshows[`id${id}`]) {
+export function generateFoldername(
+  title: string,
+  existingTvshows: { [key: string]: string } | undefined,
+  id?: number,
+  includeId: boolean = false,
+): string {
+  if (id && existingTvshows?.[`id${id}`]) {
     return existingTvshows[`id${id}`];
   }
   return cleanFileName(title + (includeId && id ? ` [id${id}]` : ''));
@@ -418,13 +484,19 @@ export type SearchResult = {
   tvshowExists?: boolean;
   selectedTvshowCandidate?: TvResult;
   importedFilename: string;
-
 };
 
 const cachedTvResults: { [key: string]: TvResult[] } = {};
 const cachedMovieResults: { [key: string]: MovieResult[] } = {};
 
-export async function searchCandidates(title: string, year: string, mediaType: string, downloads: DbDownload[], fileInfo?: FileInfo, existingTvshows?: { [key: string]: string }): Promise<SearchResult> {
+export async function searchCandidates(
+  title: string,
+  year: string,
+  mediaType: string,
+  downloads: DbDownload[],
+  fileInfo?: FileInfo,
+  existingTvshows?: { [key: string]: string },
+): Promise<SearchResult> {
   const result: SearchResult = { importedFilename: '' };
   if (mediaType === 'movie') {
     if (!cachedMovieResults[`${title}_${year}`]) {
@@ -433,7 +505,13 @@ export async function searchCandidates(title: string, year: string, mediaType: s
     result.movieCandidates = cachedMovieResults[`${title}_${year}`];
     if (result.movieCandidates && result.movieCandidates.length > 0) {
       result.selectedMovieCandidate = result.movieCandidates[0];
-      result.importedFilename = generateFilename(result.selectedMovieCandidate.title || '', result.selectedMovieCandidate.release_date?.substring(0, 4) || '', result.selectedMovieCandidate.original_language || '', fileInfo, downloads[0].path);
+      result.importedFilename = generateFilename(
+        result.selectedMovieCandidate.title || '',
+        result.selectedMovieCandidate.release_date?.substring(0, 4) || '',
+        result.selectedMovieCandidate.original_language || '',
+        fileInfo,
+        downloads[0].path,
+      );
     }
   } else if (mediaType === 'tvshow') {
     if (!cachedTvResults[title]) {
@@ -442,8 +520,12 @@ export async function searchCandidates(title: string, year: string, mediaType: s
     result.tvshowCandidates = cachedTvResults[title];
     if (result.tvshowCandidates && result.tvshowCandidates.length > 0) {
       result.selectedTvshowCandidate = result.tvshowCandidates[0];
-      result.tvshowExists = !!(existingTvshows && existingTvshows[`id${result.selectedTvshowCandidate.id}`]);
-      result.importedFilename = generateFoldername(result.selectedTvshowCandidate.name || '', existingTvshows, result.selectedTvshowCandidate.id);
+      result.tvshowExists = !!existingTvshows?.[`id${result.selectedTvshowCandidate.id}`];
+      result.importedFilename = generateFoldername(
+        result.selectedTvshowCandidate.name || '',
+        existingTvshows,
+        result.selectedTvshowCandidate.id,
+      );
     }
   }
   return result;

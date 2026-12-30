@@ -1,3 +1,12 @@
+type RouteState = {
+  search?: string;
+  tabKey?: string | null;
+  windowScrollPosition?: number;
+  moviesScrollPosition?: number;
+  tvshowsScrollPosition?: number;
+  inProgressScrollPosition?: number;
+};
+
 import { eventBus } from './event-bus';
 
 export type Route = {
@@ -9,7 +18,7 @@ export type Route = {
 export type MatchedRoute = {
   name: string;
   id?: number;
-  state?: any;
+  state?: RouteState;
 };
 
 export class Router {
@@ -32,7 +41,7 @@ export class Router {
     });
   }
 
-  saveState(state: any) {
+  saveState(state: RouteState) {
     const route: Route | undefined = this.routes.find((r) => r.name === this.currentRoute.name);
     if (route) {
       this.currentRoute.state = { ...this.currentRoute.state, ...state };
@@ -50,13 +59,12 @@ export class Router {
   restoreScrollPosition() {
     if (this.currentRoute?.state?.windowScrollPosition !== undefined) {
       setTimeout(() => {
-        // @ts-ignore en attente d'une correction pour https://github.com/microsoft/TypeScript-DOM-lib-generator/issues/1195
         window.scrollTo({ left: 0, top: this.currentRoute?.state?.windowScrollPosition || 0, behavior: 'instant' });
       }, 0);
     }
   }
 
-  navigateTo(url: string, stateProvider?: () => any) {
+  navigateTo(url: string, stateProvider?: () => RouteState) {
     if (stateProvider) this.saveState(stateProvider());
     const event = { url, getRoute: () => this.resolveRoute(url), cancel: false };
     eventBus.emit('will-navigate-app', event);
@@ -78,7 +86,7 @@ export class Router {
       if (match != null) {
         return {
           name: route.name,
-          id: match.length > 2 ? (parseFloat(match[1]) || undefined) : undefined,
+          id: match.length > 2 ? parseFloat(match[1]) || undefined : undefined,
           state: match[match.length - 1] ? JSON.parse(decodeURIComponent(match[match.length - 1])) : {},
         };
       }

@@ -1,14 +1,13 @@
+import type { TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
-
 import Button from 'react-bootstrap/Button';
 import Col from 'react-bootstrap/Col';
 import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
-import Spinner from 'react-bootstrap/Spinner';
 import Row from 'react-bootstrap/Row';
-import { TvResult } from 'moviedb-promise/dist/request-types';
+import Spinner from 'react-bootstrap/Spinner';
 
-import { DbTvshow } from '../../api/src/types';
+import type { DbTvshow } from '../../api/src/types';
 
 import { ctx } from './common';
 
@@ -30,12 +29,13 @@ export default class FixTvshowMetadataForm extends React.Component<FixTvshowMeta
       title: '',
       updating: false,
     };
-    ctx.apiClient.parseFilename(tvshow.foldername)
-      .then((data) => {
-        let { title } = data;
-        if (title.startsWith('[')) { title = title.substring(title.indexOf(']') + 1).trim(); }
-        this.setState({ title }, this.handleSearchClick.bind(this));
-      });
+    ctx.apiClient.parseFilename(tvshow.foldername).then((data) => {
+      let { title } = data;
+      if (title.startsWith('[')) {
+        title = title.substring(title.indexOf(']') + 1).trim();
+      }
+      this.setState({ title }, this.handleSearchClick.bind(this));
+    });
   }
 
   handleTitleChange(evt: React.ChangeEvent<HTMLInputElement>): void {
@@ -68,7 +68,7 @@ export default class FixTvshowMetadataForm extends React.Component<FixTvshowMeta
     evt.preventDefault();
   }
 
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const { updating, candidates, title } = this.state;
     const { tvshow } = this.props;
     if (updating) {
@@ -79,15 +79,26 @@ export default class FixTvshowMetadataForm extends React.Component<FixTvshowMeta
         </div>
       );
     }
-    let candidatesElement: JSX.Element = <div className="d-flex justify-content-center mt-5"><Spinner animation="border" variant="light" /></div>;
+    let candidatesElement: React.JSX.Element = (
+      <div className="d-flex justify-content-center mt-5">
+        <Spinner animation="border" variant="light" />
+      </div>
+    );
     if (candidates && candidates.length === 0) {
       candidatesElement = <p className="text-muted">Aucun résultat</p>;
     } else if (candidates && candidates.length > 0) {
       candidatesElement = (
         <div className="d-flex flex-wrap justify-content-evenly mt-3">
           {candidates.map((candidate) => (
-            <div key={candidate.id} className="media-card movie" onClick={this.handleCandidateClick.bind(this, candidate)}>
-              <span className="poster" style={{ backgroundImage: `url(${ctx.tmdbClient.baseUrl}w342${candidate.poster_path})` }} />
+            <div
+              key={candidate.id}
+              className="media-card movie"
+              onClick={this.handleCandidateClick.bind(this, candidate)}
+            >
+              <span
+                className="poster"
+                style={{ backgroundImage: `url(${ctx.tmdbClient.baseUrl}w342${candidate.poster_path})` }}
+              />
               <span className="title">{candidate.name}</span>
               <span className="infos d-flex justify-content-between">
                 <span className="year">{candidate.first_air_date?.substring(0, 4)}</span>
@@ -103,7 +114,7 @@ export default class FixTvshowMetadataForm extends React.Component<FixTvshowMeta
     }
     return (
       <>
-        <h4 className="mx-3 my-5">{ tvshow.foldername }</h4>
+        <h4 className="mx-3 my-5">{tvshow.foldername}</h4>
         <Form className="m-3">
           <Row className="justify-content-md-center">
             <Col>
@@ -113,8 +124,12 @@ export default class FixTvshowMetadataForm extends React.Component<FixTvshowMeta
               </InputGroup>
             </Col>
             <Col md="auto">
-              <Button type="submit" className="mb-2" onClick={this.handleSearchClick.bind(this)}>Rechercher</Button>
-              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>Annuler</Button>
+              <Button type="submit" className="mb-2" onClick={this.handleSearchClick.bind(this)}>
+                Rechercher
+              </Button>
+              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>
+                Annuler
+              </Button>
             </Col>
           </Row>
         </Form>

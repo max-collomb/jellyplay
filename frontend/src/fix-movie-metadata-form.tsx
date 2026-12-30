@@ -1,14 +1,13 @@
+import type { MovieResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
-
 import Button from 'react-bootstrap/Button';
 import Col from 'react-bootstrap/Col';
 import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
-import Spinner from 'react-bootstrap/Spinner';
 import Row from 'react-bootstrap/Row';
-import { MovieResult } from 'moviedb-promise/dist/request-types';
+import Spinner from 'react-bootstrap/Spinner';
 
-import { DbMovie } from '../../api/src/types';
+import type { DbMovie } from '../../api/src/types';
 
 import { ctx } from './common';
 
@@ -23,7 +22,10 @@ type FixMovieMetadataFormState = {
   updating: boolean;
 };
 
-export default class FixMovieMetadataForm extends React.Component<FixMovieMetadataFormProps, FixMovieMetadataFormState> {
+export default class FixMovieMetadataForm extends React.Component<
+  FixMovieMetadataFormProps,
+  FixMovieMetadataFormState
+> {
   constructor(props: FixMovieMetadataFormProps) {
     super(props);
     const { movie } = this.props;
@@ -32,7 +34,8 @@ export default class FixMovieMetadataForm extends React.Component<FixMovieMetada
       year: '',
       updating: false,
     };
-    ctx.apiClient.parseFilename(movie.filename)
+    ctx.apiClient
+      .parseFilename(movie.filename)
       .then((data) => this.setState({ title: data.title, year: data.year || '' }, this.handleSearchClick.bind(this)));
   }
 
@@ -75,10 +78,8 @@ export default class FixMovieMetadataForm extends React.Component<FixMovieMetada
     evt.preventDefault();
   }
 
-  render(): JSX.Element {
-    const {
-      candidates, title, updating, year,
-    } = this.state;
+  render(): React.JSX.Element {
+    const { candidates, title, updating, year } = this.state;
     const { movie } = this.props;
     if (updating) {
       return (
@@ -88,15 +89,26 @@ export default class FixMovieMetadataForm extends React.Component<FixMovieMetada
         </div>
       );
     }
-    let candidatesElement: JSX.Element = <div className="d-flex justify-content-center mt-5"><Spinner animation="border" variant="light" /></div>;
+    let candidatesElement: React.JSX.Element = (
+      <div className="d-flex justify-content-center mt-5">
+        <Spinner animation="border" variant="light" />
+      </div>
+    );
     if (candidates && candidates.length === 0) {
       candidatesElement = <p className="text-muted">Aucun résultat</p>;
     } else if (candidates && candidates.length > 0) {
       candidatesElement = (
         <div className="d-flex flex-wrap justify-content-evenly mt-3">
           {candidates.map((candidate) => (
-            <div key={candidate.id} className="media-card movie" onClick={this.handleCandidateClick.bind(this, candidate)}>
-              <span className="poster" style={{ backgroundImage: `url(${ctx.tmdbClient.baseUrl}w342${candidate.poster_path})` }} />
+            <div
+              key={candidate.id}
+              className="media-card movie"
+              onClick={this.handleCandidateClick.bind(this, candidate)}
+            >
+              <span
+                className="poster"
+                style={{ backgroundImage: `url(${ctx.tmdbClient.baseUrl}w342${candidate.poster_path})` }}
+              />
               <span className="title">{candidate.title}</span>
               <span className="infos d-flex justify-content-between">
                 <span className="year">{candidate.release_date?.substring(0, 4)}</span>
@@ -112,7 +124,7 @@ export default class FixMovieMetadataForm extends React.Component<FixMovieMetada
     }
     return (
       <>
-        <h4 className="mx-3 my-5">{ movie.filename }</h4>
+        <h4 className="mx-3 my-5">{movie.filename}</h4>
         <Form className="m-3">
           <Row className="justify-content-md-center">
             <Col>
@@ -126,15 +138,26 @@ export default class FixMovieMetadataForm extends React.Component<FixMovieMetada
                 <InputGroup.Text>Année</InputGroup.Text>
                 <Form.Control value={year} onChange={this.handleYearChange.bind(this)} style={{ width: '4rem' }} />
                 <Button variant="outline-secondary" onClick={this.handleClearYear.bind(this)}>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                  <svg
+                    aria-hidden="true"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    fill="currentColor"
+                    viewBox="0 0 16 16"
+                  >
                     <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z" />
                   </svg>
                 </Button>
               </InputGroup>
             </Col>
             <Col md="auto">
-              <Button type="submit" className="mb-2" onClick={this.handleSearchClick.bind(this)}>Rechercher</Button>
-              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>Annuler</Button>
+              <Button type="submit" className="mb-2" onClick={this.handleSearchClick.bind(this)}>
+                Rechercher
+              </Button>
+              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>
+                Annuler
+              </Button>
             </Col>
           </Row>
         </Form>

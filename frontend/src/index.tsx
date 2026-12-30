@@ -1,9 +1,8 @@
-/* eslint-disable @typescript-eslint/naming-convention */
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app';
 
-import 'bootstrap-dark-5/dist/css/bootstrap-nightshade.min.css';
+import 'bootstrap/dist/css/bootstrap.min.css';
 import './style.css';
 
 declare global {
@@ -20,12 +19,18 @@ declare global {
       getMpvInfo?: () => Promise<{ active: number; pending: number }>;
       checkForMpvUpdates?: () => Promise<void>;
       applyMpvUpdate?: () => Promise<void>;
-    }
+    };
   }
 }
 window._positions = {};
 
 window._exited = () => {};
 
-const root = createRoot(document.getElementById('root')!);
-root.render(<React.StrictMode><App /></React.StrictMode>);
+const container = document.getElementById('root');
+if (!container) throw new Error('Missing #root');
+const root = createRoot(container);
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);

@@ -3,7 +3,11 @@ import React from 'react';
 import { ctx } from './common';
 
 export const yggCategories: { [key: string]: string } = {
-  movies: '2183', tvshows: '2184', emissions: '2182', animation: '2178', anime: '2179',
+  movies: '2183',
+  tvshows: '2184',
+  emissions: '2182',
+  animation: '2178',
+  anime: '2179',
 };
 
 type YggFrameProps = {
@@ -31,8 +35,8 @@ type YggFrameProps = {
 //   return rank;
 // }
 
-export class YggFrame extends React.Component<YggFrameProps, {}> {
-  render(): JSX.Element {
+export class YggFrame extends React.Component<YggFrameProps> {
+  render(): React.JSX.Element {
     const { url, style } = this.props;
     return (
       <iframe

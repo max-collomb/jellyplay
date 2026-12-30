@@ -1,0 +1,90 @@
+{
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 120
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "always"
+    }
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noShadow": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/style.css"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/casting.tsx",
+        "src/fix-movie-metadata-form.tsx",
+        "src/fix-tvshow-metadata-form.tsx",
+        "src/import-download-form.tsx",
+        "src/movie-card.tsx",
+        "src/tmdb-casting.tsx",
+        "src/tmdb-movie-recommandations.tsx",
+        "src/tmdb-tvshow-recommandations.tsx",
+        "src/trendings.tsx",
+        "src/tvshow-card.tsx",
+        "src/user-selection.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noStaticElementInteractions": "off",
+            "useKeyWithClickEvents": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/common.tsx",
+        "src/downloads.tsx",
+        "src/movie-details.tsx",
+        "src/search-results.tsx",
+        "src/tmdb-person-details.tsx",
+        "src/tvshow-details.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noStaticElementInteractions": "off",
+            "useKeyWithClickEvents": "off",
+            "useValidAnchor": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/home.tsx",
+        "src/tmdb-movie-details.tsx",
+        "src/tmdb-tvshow-details.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useValidAnchor": "off"
+          }
+        }
+      }
+    }
+  ]
+}

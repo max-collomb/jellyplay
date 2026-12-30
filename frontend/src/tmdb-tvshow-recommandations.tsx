@@ -1,8 +1,7 @@
+import type { TvResult, TvResultsResponse } from 'moviedb-promise/dist/request-types';
 import React from 'react';
-
 import Button from 'react-bootstrap/Button';
 import Spinner from 'react-bootstrap/Spinner';
-import { TvResult, TvResultsResponse } from 'moviedb-promise/dist/request-types';
 
 import { ctx } from './common';
 import Rating from './rating';
@@ -19,7 +18,10 @@ type TmdbTvshowRecommandationsState = {
   pageCount: number;
 };
 
-export default class TmdbTvshowRecommandations extends React.Component<TmdbTvshowRecommandationsProps, TmdbTvshowRecommandationsState> {
+export default class TmdbTvshowRecommandations extends React.Component<
+  TmdbTvshowRecommandationsProps,
+  TmdbTvshowRecommandationsState
+> {
   constructor(props: TmdbTvshowRecommandationsProps) {
     super(props);
     const tvshowIds = new Set<number>();
@@ -31,7 +33,9 @@ export default class TmdbTvshowRecommandations extends React.Component<TmdbTvsho
       pageCount: 1,
     };
     ctx.apiClient.getTvshows().then((tvshows) => {
-      tvshows.forEach((tvshow) => tvshowIds.add(tvshow.tmdbid));
+      tvshows.forEach((tvshow) => {
+        tvshowIds.add(tvshow.tmdbid);
+      });
       this.setState({ tvshowIds });
     });
   }
@@ -43,12 +47,15 @@ export default class TmdbTvshowRecommandations extends React.Component<TmdbTvsho
       this.setState({ pageLoaded: undefined });
     }
     if (pageLoaded === undefined && !hidden) {
-      this.setState({
-        recommandations: [],
-        loading: false,
-        pageLoaded: 0,
-        pageCount: 1,
-      }, this.loadNextPage.bind(this));
+      this.setState(
+        {
+          recommandations: [],
+          loading: false,
+          pageLoaded: 0,
+          pageCount: 1,
+        },
+        this.loadNextPage.bind(this),
+      );
     }
   }
 
@@ -82,61 +89,66 @@ export default class TmdbTvshowRecommandations extends React.Component<TmdbTvsho
     return id ? movieIds.has(id) : false;
   }
 
-  renderList(movies: TvResult[]): JSX.Element {
+  renderList(movies: TvResult[]): React.JSX.Element {
     return (
       <div className="d-flex flex-wrap mt-3">
-        {
-          movies.map((movie) => (
-            <div key={movie.id} className="media-card movie" onClick={this.handleClick.bind(this, movie.id)}>
-              <span className="poster" style={{ backgroundImage: `url(${ctx.tmdbClient?.baseUrl}w342${movie.poster_path})` }} />
+        {movies.map((movie) => (
+          <div key={movie.id} className="media-card movie" onClick={this.handleClick.bind(this, movie.id)}>
+            <span
+              className="poster"
+              style={{ backgroundImage: `url(${ctx.tmdbClient?.baseUrl}w342${movie.poster_path})` }}
+            />
+            <div>
+              {movie.vote_average ? <Rating value={movie.vote_average} /> : undefined}
               <div>
-                {movie.vote_average ? <Rating value={movie.vote_average} /> : undefined}
-                <div>
-                  <span className="title">{movie.name}</span>
-                  <span className="infos d-flex justify-content-between">
-                    <span className="year">{movie.first_air_date?.substring(0, 4)}</span>
-                  </span>
-                </div>
+                <span className="title">{movie.name}</span>
+                <span className="infos d-flex justify-content-between">
+                  <span className="year">{movie.first_air_date?.substring(0, 4)}</span>
+                </span>
               </div>
             </div>
-          ))
-        }
+          </div>
+        ))}
       </div>
     );
   }
 
-  render(): JSX.Element {
-    const {
-      recommandations, loading, pageLoaded, pageCount,
-    } = this.state;
+  render(): React.JSX.Element {
+    const { recommandations, loading, pageLoaded, pageCount } = this.state;
     const owned: TvResult[] = [];
     const notOwned: TvResult[] = [];
     const ids: Set<number> = new Set<number>();
     recommandations.forEach((r) => {
       if (r.id !== undefined && !ids.has(r.id)) {
         ids.add(r.id);
-        if (this.isOwned(r.id)) { owned.push(r); } else { notOwned.push(r); }
+        if (this.isOwned(r.id)) {
+          owned.push(r);
+        } else {
+          notOwned.push(r);
+        }
       }
     });
     return (
       <div style={{ minHeight: '800px' }}>
-        { owned.length ? (
+        {owned.length ? (
           <>
-            { this.renderList(owned) }
+            {this.renderList(owned)}
             <hr />
           </>
-        ) : null }
-        { this.renderList(notOwned) }
-        { loading
-          ? <div className="text-center"><Spinner animation="border" variant="light" /></div>
-          : null }
-        {pageLoaded !== undefined && pageLoaded < pageCount
-          ? (
-            <div className="mt-3 text-center">
-              <Button variant="outline-secondary" onClick={this.loadNextPage.bind(this)}>Plus</Button>
-            </div>
-          )
-          : null }
+        ) : null}
+        {this.renderList(notOwned)}
+        {loading ? (
+          <div className="text-center">
+            <Spinner animation="border" variant="light" />
+          </div>
+        ) : null}
+        {pageLoaded !== undefined && pageLoaded < pageCount ? (
+          <div className="mt-3 text-center">
+            <Button variant="outline-secondary" onClick={this.loadNextPage.bind(this)}>
+              Plus
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }

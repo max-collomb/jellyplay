@@ -1,7 +1,6 @@
 import React from 'react';
-
-import { DbMovie } from '../../api/src/types';
 import { OrderBy } from '../../api/src/enums';
+import type { DbMovie } from '../../api/src/types';
 
 import { ctx } from './common';
 import MovieCard from './movie-card';
@@ -37,10 +36,13 @@ export default class Movies extends React.Component<MoviesProps, MoviesState> {
   }
 
   refreshContent() {
-    ctx.apiClient.getMovies().then((movies) => { this.lastOrderBy = undefined; this.setState({ movies }); });
+    ctx.apiClient.getMovies().then((movies) => {
+      this.lastOrderBy = undefined;
+      this.setState({ movies });
+    });
   }
 
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const { orderBy } = this.props;
     const { movies } = this.state;
     if (this.lastOrderBy !== orderBy) {
@@ -48,24 +50,39 @@ export default class Movies extends React.Component<MoviesProps, MoviesState> {
       let sortFn: (a: DbMovie, b: DbMovie) => number;
       const { compare } = new Intl.Collator('fr', { usage: 'sort', sensitivity: 'base' });
       switch (orderBy) {
-        case OrderBy.addedAsc: sortFn = (a: DbMovie, b: DbMovie) => a.created - b.created; break;
-        case OrderBy.titleAsc: sortFn = (a: DbMovie, b: DbMovie) => compare(a.title, b.title); break;
-        case OrderBy.titleDesc: sortFn = (a: DbMovie, b: DbMovie) => compare(b.title, a.title); break;
-        case OrderBy.yearDesc: sortFn = (a: DbMovie, b: DbMovie) => b.year - a.year; break;
-        case OrderBy.yearAsc: sortFn = (a: DbMovie, b: DbMovie) => a.year - b.year; break;
-        case OrderBy.filenameAsc: sortFn = (a: DbMovie, b: DbMovie) => compare(a.filename, b.filename); break;
-        case OrderBy.filenameDesc: sortFn = (a: DbMovie, b: DbMovie) => compare(b.filename, a.filename); break;
-        case OrderBy.addedDesc: /* valeur par défaut */
-        default: sortFn = (a: DbMovie, b: DbMovie) => b.created - a.created;
+        case OrderBy.addedAsc:
+          sortFn = (a: DbMovie, b: DbMovie) => a.created - b.created;
+          break;
+        case OrderBy.titleAsc:
+          sortFn = (a: DbMovie, b: DbMovie) => compare(a.title, b.title);
+          break;
+        case OrderBy.titleDesc:
+          sortFn = (a: DbMovie, b: DbMovie) => compare(b.title, a.title);
+          break;
+        case OrderBy.yearDesc:
+          sortFn = (a: DbMovie, b: DbMovie) => b.year - a.year;
+          break;
+        case OrderBy.yearAsc:
+          sortFn = (a: DbMovie, b: DbMovie) => a.year - b.year;
+          break;
+        case OrderBy.filenameAsc:
+          sortFn = (a: DbMovie, b: DbMovie) => compare(a.filename, b.filename);
+          break;
+        case OrderBy.filenameDesc:
+          sortFn = (a: DbMovie, b: DbMovie) => compare(b.filename, a.filename);
+          break;
+        default:
+          sortFn = (a: DbMovie, b: DbMovie) => b.created - a.created;
       }
       movies.sort(sortFn);
     }
     return (
       <div className="d-flex flex-wrap -justify-content-evenly mt-3">
-        {
-          movies.filter((m) => m.audience <= (ctx.user?.audience || 999))
-            .map((movie) => <MovieCard key={movie.tmdbid} movie={movie} onStatusUpdated={() => {}} />)
-        }
+        {movies
+          .filter((m) => m.audience <= (ctx.user?.audience || 999))
+          .map((movie) => (
+            <MovieCard key={movie.tmdbid} movie={movie} onStatusUpdated={() => {}} />
+          ))}
       </div>
     );
   }

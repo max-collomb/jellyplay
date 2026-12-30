@@ -1,8 +1,24 @@
-import {
-  AutoId, Config, DbUser, DbMovie, DbCredit, DbTvshow, Episode, HomeLists, ParsedFilenameResponse, ScanStatus,
-  UserEpisodeStatus, UserMovieStatus, UserTvshowStatus, DbWish, DbDownload, SeedboxTorrent, SeedboxFilter, Quotas,
+import { MediaType, type SeenStatus } from '../../api/src/enums';
+import type {
+  AutoId,
+  Config,
+  DbCredit,
+  DbDownload,
+  DbMovie,
+  DbTvshow,
+  DbUser,
+  DbWish,
+  Episode,
+  HomeLists,
+  ParsedFilenameResponse,
+  Quotas,
+  ScanStatus,
+  SeedboxFilter,
+  SeedboxTorrent,
+  UserEpisodeStatus,
+  UserMovieStatus,
+  UserTvshowStatus,
 } from '../../api/src/types';
-import { SeenStatus, MediaType } from '../../api/src/enums';
 import { eventBus } from './event-bus';
 
 const cache = {
@@ -58,29 +74,27 @@ export class ApiClient {
     }
   }
 
-  async getConfig(): Promise<{ config: Config, userName: string }> {
+  async getConfig(): Promise<{ config: Config; userName: string }> {
     return new Promise((resolve) => {
       if (cache.config) {
         resolve(cache.config);
       } else {
-        fetch('/catalog/config')
-          .then(async (response) => {
-            const json = await response.json();
-            cache.config = json.config;
-            resolve(json);
-          });
+        fetch('/catalog/config').then(async (response) => {
+          const json = await response.json();
+          cache.config = json.config;
+          resolve(json);
+        });
       }
     });
   }
 
   async getLastUpdate(): Promise<number> {
     return new Promise((resolve) => {
-      fetch('/catalog/lastupdate')
-        .then(async (response) => {
-          const json = await response.json();
-          cache.lastUpdate = json.lastUpdate;
-          resolve(json.lastUpdate);
-        });
+      fetch('/catalog/lastupdate').then(async (response) => {
+        const json = await response.json();
+        cache.lastUpdate = json.lastUpdate;
+        resolve(json.lastUpdate);
+      });
     });
   }
 
@@ -89,23 +103,19 @@ export class ApiClient {
       if (cache.users) {
         resolve(cache.users);
       } else {
-        fetch('/catalog/users')
-          .then(async (response) => {
-            const json = await response.json();
-            cache.users = json.list;
-            resolve(json.list);
-          });
+        fetch('/catalog/users').then(async (response) => {
+          const json = await response.json();
+          cache.users = json.list;
+          resolve(json.list);
+        });
       }
     });
   }
 
   async getMovies(): Promise<DbMovie[]> {
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async (resolve) => {
+    if (cache.movies && cache.moviesTs >= cache.lastUpdate) cache.lastUpdate = await this.getLastUpdate();
+    return new Promise((resolve) => {
       if (cache.movies) {
-        if (cache.moviesTs >= cache.lastUpdate) {
-          cache.lastUpdate = await this.getLastUpdate();
-        }
         if (cache.moviesTs < cache.lastUpdate) {
           cache.movies = null;
         }
@@ -113,24 +123,20 @@ export class ApiClient {
       if (cache.movies) {
         resolve(cache.movies);
       } else {
-        fetch('/catalog/movies/list')
-          .then(async (response) => {
-            const json = await response.json();
-            cache.movies = json.list;
-            cache.moviesTs = json.lastUpdate;
-            resolve(json.list);
-          });
+        fetch('/catalog/movies/list').then(async (response) => {
+          const json = await response.json();
+          cache.movies = json.list;
+          cache.moviesTs = json.lastUpdate;
+          resolve(json.list);
+        });
       }
     });
   }
 
   async getTvshows(): Promise<DbTvshow[]> {
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async (resolve) => {
+    if (cache.tvshows && cache.tvshowsTs >= cache.lastUpdate) cache.lastUpdate = await this.getLastUpdate();
+    return new Promise((resolve) => {
       if (cache.tvshows) {
-        if (cache.tvshowsTs >= cache.lastUpdate) {
-          cache.lastUpdate = await this.getLastUpdate();
-        }
         if (cache.tvshowsTs < cache.lastUpdate) {
           cache.tvshows = null;
         }
@@ -138,24 +144,20 @@ export class ApiClient {
       if (cache.tvshows) {
         resolve(cache.tvshows);
       } else {
-        fetch('/catalog/tvshows/list')
-          .then(async (response) => {
-            const json = await response.json();
-            cache.tvshows = json.list;
-            cache.tvshowsTs = json.lastUpdate;
-            resolve(json.list);
-          });
+        fetch('/catalog/tvshows/list').then(async (response) => {
+          const json = await response.json();
+          cache.tvshows = json.list;
+          cache.tvshowsTs = json.lastUpdate;
+          resolve(json.list);
+        });
       }
     });
   }
 
   async getCredits(): Promise<DbCredit[]> {
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async (resolve) => {
+    if (cache.credits && cache.creditsTs >= cache.lastUpdate) cache.lastUpdate = await this.getLastUpdate();
+    return new Promise((resolve) => {
       if (cache.credits) {
-        if (cache.creditsTs >= cache.lastUpdate) {
-          cache.lastUpdate = await this.getLastUpdate();
-        }
         if (cache.creditsTs < cache.lastUpdate) {
           cache.credits = null;
         }
@@ -163,24 +165,20 @@ export class ApiClient {
       if (cache.credits) {
         resolve(cache.credits);
       } else {
-        fetch('/catalog/credits/list')
-          .then(async (response) => {
-            const json = await response.json();
-            cache.credits = json.list;
-            cache.creditsTs = json.lastUpdate;
-            resolve(json.list);
-          });
+        fetch('/catalog/credits/list').then(async (response) => {
+          const json = await response.json();
+          cache.credits = json.list;
+          cache.creditsTs = json.lastUpdate;
+          resolve(json.list);
+        });
       }
     });
   }
 
   async getHome(userName: string): Promise<HomeLists> {
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async (resolve) => {
+    if (cache.homeLists && cache.homeListsTs >= cache.lastUpdate) cache.lastUpdate = await this.getLastUpdate();
+    return new Promise((resolve) => {
       if (cache.homeLists) {
-        if (cache.homeListsTs >= cache.lastUpdate) {
-          cache.lastUpdate = await this.getLastUpdate();
-        }
         if (cache.homeListsTs < cache.lastUpdate) {
           cache.homeLists = null;
         }
@@ -188,34 +186,31 @@ export class ApiClient {
       if (cache.homeLists) {
         resolve(cache.homeLists);
       } else {
-        fetch(`/catalog/home/${userName}`)
-          .then(async (response) => {
-            const json = await response.json();
-            cache.homeLists = json.list;
-            cache.homeListsTs = json.lastUpdate;
-            resolve(json.lists);
-          });
+        fetch(`/catalog/home/${userName}`).then(async (response) => {
+          const json = await response.json();
+          cache.homeLists = json.list;
+          cache.homeListsTs = json.lastUpdate;
+          resolve(json.lists);
+        });
       }
     });
   }
 
   async scanNow(): Promise<ScanStatus> {
     return new Promise((resolve) => {
-      fetch('/catalog/scan_now')
-        .then(async (response) => {
-          const json = await response.json();
-          resolve(json);
-        });
+      fetch('/catalog/scan_now').then(async (response) => {
+        const json = await response.json();
+        resolve(json);
+      });
     });
   }
 
   async getScanProgress(offset: number): Promise<ScanStatus> {
     return new Promise((resolve) => {
-      fetch(`/catalog/get_scan_progress/${offset}`)
-        .then(async (response) => {
-          const json = await response.json();
-          resolve(json);
-        });
+      fetch(`/catalog/get_scan_progress/${offset}`).then(async (response) => {
+        const json = await response.json();
+        resolve(json);
+      });
     });
   }
 
@@ -239,7 +234,10 @@ export class ApiClient {
       method: 'POST',
       headers: new Headers({ 'content-type': 'application/json' }),
       body: JSON.stringify({
-        foldername, filename, userName, position,
+        foldername,
+        filename,
+        userName,
+        position,
       }),
     }).then(async (response) => {
       const json = await response.json();
@@ -260,7 +258,11 @@ export class ApiClient {
     });
   }
 
-  async setTvshowStatus(tvshow: DbTvshow, userName: string | undefined, status: SeenStatus): Promise<UserTvshowStatus[]> {
+  async setTvshowStatus(
+    tvshow: DbTvshow,
+    userName: string | undefined,
+    status: SeenStatus,
+  ): Promise<UserTvshowStatus[]> {
     return new Promise((resolve) => {
       fetch('/catalog/tvshow/set_status', {
         method: 'POST',
@@ -273,13 +275,21 @@ export class ApiClient {
     });
   }
 
-  async setEpisodeStatus(tvshow: DbTvshow, episode: Episode, userName: string | undefined, status: SeenStatus): Promise<UserEpisodeStatus[]> {
+  async setEpisodeStatus(
+    tvshow: DbTvshow,
+    episode: Episode,
+    userName: string | undefined,
+    status: SeenStatus,
+  ): Promise<UserEpisodeStatus[]> {
     return new Promise((resolve) => {
       fetch('/catalog/tvshow/set_episode_status', {
         method: 'POST',
         headers: new Headers({ 'content-type': 'application/json' }),
         body: JSON.stringify({
-          foldername: tvshow.foldername, filename: episode.filename, userName, status,
+          foldername: tvshow.foldername,
+          filename: episode.filename,
+          userName,
+          status,
         }),
       }).then(async (response) => {
         const json = await response.json();
@@ -335,8 +345,10 @@ export class ApiClient {
         body: JSON.stringify({ filename }),
       }).then(async (response) => {
         const json = await response.json();
-        // eslint-disable-next-line no-console
-        if (json.log) { console.log(json.log); }
+
+        if (json.log) {
+          console.log(json.log);
+        }
         resolve(json.movie);
       });
     });
@@ -363,8 +375,10 @@ export class ApiClient {
         body: JSON.stringify({ foldername }),
       }).then(async (response) => {
         const json = await response.json();
-        // eslint-disable-next-line no-console
-        if (json.log) { console.log(json.log); }
+
+        if (json.log) {
+          console.log(json.log);
+        }
         resolve(json.tvshow);
       });
     });
@@ -409,12 +423,9 @@ export class ApiClient {
   }
 
   async getWishes(): Promise<DbWish[]> {
-    // eslint-disable-next-line no-async-promise-executor
-    return new Promise(async (resolve) => {
+    if (cache.wishes && cache.wishesTs >= cache.lastUpdate) cache.lastUpdate = await this.getLastUpdate();
+    return new Promise((resolve) => {
       if (cache.wishes) {
-        if (cache.wishesTs >= cache.lastUpdate) {
-          cache.lastUpdate = await this.getLastUpdate();
-        }
         if (cache.wishesTs < cache.lastUpdate) {
           cache.wishes = null;
         }
@@ -422,24 +433,35 @@ export class ApiClient {
       if (cache.wishes) {
         resolve(cache.wishes);
       } else {
-        fetch('/catalog/wishes/list')
-          .then(async (response) => {
-            const json = await response.json();
-            cache.wishes = json.list;
-            cache.wishesTs = json.lastUpdate;
-            resolve(json.list);
-          });
+        fetch('/catalog/wishes/list').then(async (response) => {
+          const json = await response.json();
+          cache.wishes = json.list;
+          cache.wishesTs = json.lastUpdate;
+          resolve(json.list);
+        });
       }
     });
   }
 
-  async addToWishList(tmdbid: number, title: string, type: MediaType, posterPath: string, year: number, userName: string): Promise<DbWish | undefined> {
+  async addToWishList(
+    tmdbid: number,
+    title: string,
+    type: MediaType,
+    posterPath: string,
+    year: number,
+    userName: string,
+  ): Promise<DbWish | undefined> {
     return new Promise((resolve) => {
       fetch('/catalog/wish/add', {
         method: 'POST',
         headers: new Headers({ 'content-type': 'application/json' }),
         body: JSON.stringify({
-          tmdbid, title, type, userName, posterPath, year,
+          tmdbid,
+          title,
+          type,
+          userName,
+          posterPath,
+          year,
         }),
       }).then(async (response) => {
         const json = await response.json();
@@ -472,62 +494,57 @@ export class ApiClient {
 
   async checkSeedbox(): Promise<void> {
     return new Promise((resolve) => {
-      fetch('/catalog/downloads/check_seedbox')
-        .then(async (response) => {
-          await response.json();
-          resolve();
-        });
+      fetch('/catalog/downloads/check_seedbox').then(async (response) => {
+        await response.json();
+        resolve();
+      });
     });
   }
 
   async getDownloads(): Promise<DbDownload[]> {
     return new Promise((resolve) => {
-      fetch('/catalog/downloads/list')
-        .then(async (response) => {
-          const json = await response.json();
-          cache.downloads = json.list;
-          cache.downloadsTs = json.lastUpdate;
-          resolve(json.list);
-          eventBus.emit('downloads-fetched', { downloads: json.list });
-        });
+      fetch('/catalog/downloads/list').then(async (response) => {
+        const json = await response.json();
+        cache.downloads = json.list;
+        cache.downloadsTs = json.lastUpdate;
+        resolve(json.list);
+        eventBus.emit('downloads-fetched', { downloads: json.list });
+      });
     });
   }
 
   async getSeedboxQuota(): Promise<Quotas> {
     return new Promise((resolve) => {
-      fetch('/catalog/downloads/quotas')
-        .then(async (response) => {
-          const json = await response.json();
-          resolve(json.quotas);
-          // eventBus.emit('seedbox-downloads-fetched', { torrents: json.list });
-        });
+      fetch('/catalog/downloads/quotas').then(async (response) => {
+        const json = await response.json();
+        resolve(json.quotas);
+        // eventBus.emit('seedbox-downloads-fetched', { torrents: json.list });
+      });
     });
   }
 
   async getSeedboxDownloads(): Promise<SeedboxTorrent[]> {
     return new Promise((resolve, reject) => {
-      fetch('/catalog/downloads/seedbox_list')
-        .then(async (response) => {
-          const json = await response.json();
-          if (json.list) {
-            json.list.reverse();
-            resolve(json.list);
-          } else {
-            reject();
-          }
-          // eventBus.emit('seedbox-downloads-fetched', { torrents: json.list });
-        });
+      fetch('/catalog/downloads/seedbox_list').then(async (response) => {
+        const json = await response.json();
+        if (json.list) {
+          json.list.reverse();
+          resolve(json.list);
+        } else {
+          reject();
+        }
+        // eventBus.emit('seedbox-downloads-fetched', { torrents: json.list });
+      });
     });
   }
 
   async getSeedboxFilters(): Promise<SeedboxFilter[]> {
     return new Promise((resolve) => {
-      fetch('/catalog/downloads/seedbox_filters')
-        .then(async (response) => {
-          const json = await response.json();
-          resolve(json.list);
-          // eventBus.emit('seedbox-filters-fetched', { filters: json.list });
-        });
+      fetch('/catalog/downloads/seedbox_filters').then(async (response) => {
+        const json = await response.json();
+        resolve(json.list);
+        // eventBus.emit('seedbox-filters-fetched', { filters: json.list });
+      });
     });
   }
 
@@ -586,17 +603,31 @@ export class ApiClient {
     });
   }
 
-  async importMovieDownload(path: string, tmdbId: number, year: number, filename: string, audience?: number): Promise<DbMovie> {
+  async importMovieDownload(
+    path: string,
+    tmdbId: number,
+    year: number,
+    filename: string,
+    audience?: number,
+  ): Promise<DbMovie> {
     return new Promise((resolve, reject) => {
       fetch('/catalog/download/import_movie', {
         method: 'POST',
         headers: new Headers({ 'content-type': 'application/json' }),
         body: JSON.stringify({
-          path, tmdbId, year, filename, audience,
+          path,
+          tmdbId,
+          year,
+          filename,
+          audience,
         }),
       }).then(async (response) => {
         const json = await response.json();
-        if (json.newMovie) { resolve(json.newMovie); } else { reject(json.error); }
+        if (json.newMovie) {
+          resolve(json.newMovie);
+        } else {
+          reject(json.error);
+        }
       });
     });
   }
@@ -607,11 +638,18 @@ export class ApiClient {
         method: 'POST',
         headers: new Headers({ 'content-type': 'application/json' }),
         body: JSON.stringify({
-          path, tmdbId, foldername, audience,
+          path,
+          tmdbId,
+          foldername,
+          audience,
         }),
       }).then(async (response) => {
         const json = await response.json();
-        if (json.newTvshow) { resolve(json.newTvshow); } else { reject(json.error); }
+        if (json.newTvshow) {
+          resolve(json.newTvshow);
+        } else {
+          reject(json.error);
+        }
       });
     });
   }

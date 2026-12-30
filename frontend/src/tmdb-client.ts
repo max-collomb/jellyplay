@@ -1,6 +1,16 @@
-import { MovieDb } from 'moviedb-promise';
-import {
-  CreditsResponse, MovieResult, TvResult, TvResultsResponse, MovieRecommendationsResponse, MovieResponse, Person, PersonMovieCreditsResponse, PersonTvCreditsResponse, ShowResponse, PersonResult,
+import type { MovieDb } from 'moviedb-promise';
+import type {
+  CreditsResponse,
+  MovieRecommendationsResponse,
+  MovieResponse,
+  MovieResult,
+  Person,
+  PersonMovieCreditsResponse,
+  PersonResult,
+  PersonTvCreditsResponse,
+  ShowResponse,
+  TvResult,
+  TvResultsResponse,
 } from 'moviedb-promise/dist/request-types';
 
 // https://github.com/grantholle/moviedb-promise pour l'api TMDB
@@ -11,8 +21,8 @@ export interface PersonWithCredits extends Person {
 }
 
 export interface Trending {
-  movies: MovieResult[],
-  tvshows: TvResult[],
+  movies: MovieResult[];
+  tvshows: TvResult[];
 }
 
 interface CachedTrending {
@@ -34,15 +44,24 @@ export class TmdbClient {
     this.lang = language;
   }
 
-  private async initMovieDb(): Promise<void> {
-    if (!this.movieDb) {
-      this.movieDb = new MovieDb(this.apiKey);
-      await this.movieDb.configuration().then((config) => {
-        if (config.images.secure_base_url) {
-          this.baseUrl = config.images.secure_base_url;
-        }
-      });
+  private initialization?: Promise<void>;
+
+  private initMovieDb(): Promise<void> {
+    this.initialization ??= this.loadMovieDb().catch((error) => {
+      this.initialization = undefined;
+      throw error;
+    });
+    return this.initialization;
+  }
+
+  private async loadMovieDb(): Promise<void> {
+    const tmdb = await import('moviedb-promise');
+    const client = new tmdb.MovieDb(this.apiKey);
+    const config = await client.configuration();
+    if (config.images.secure_base_url) {
+      this.baseUrl = config.images.secure_base_url;
     }
+    this.movieDb = client;
   }
 
   public async getMovieCandidates(title: string, year: string): Promise<MovieResult[]> {
@@ -64,19 +83,22 @@ export class TmdbClient {
     return response?.results || [];
   }
 
-  public async getMovieRecommandations(movieId: number, pages: number[]): Promise<MovieRecommendationsResponse | undefined> {
+  public async getMovieRecommandations(
+    movieId: number,
+    pages: number[],
+  ): Promise<MovieRecommendationsResponse | undefined> {
     await this.initMovieDb();
-    let response;
-    let recommandations;
+    let response: Awaited<ReturnType<MovieDb['movieRecommendations']>> | undefined;
     for (const p of pages) {
       if (!response || (response.total_pages || 0) >= p) {
-        // eslint-disable-next-line no-await-in-loop
-        recommandations = await this.movieDb?.movieRecommendations({
+        const recommandations = await this.movieDb?.movieRecommendations({
           language: this.lang,
           id: movieId,
           page: p.toString(),
         });
-        if (!response?.results) { response = recommandations; } else {
+        if (!response?.results) {
+          response = recommandations;
+        } else {
           response.results = response.results.concat(recommandations?.results || []);
         }
       }
@@ -86,17 +108,17 @@ export class TmdbClient {
 
   public async getTvshowRecommandations(tvshowId: number, pages: number[]): Promise<TvResultsResponse | undefined> {
     await this.initMovieDb();
-    let response;
-    let recommandations;
+    let response: Awaited<ReturnType<MovieDb['tvRecommendations']>> | undefined;
     for (const p of pages) {
       if (!response || (response.total_pages || 0) >= p) {
-        // eslint-disable-next-line no-await-in-loop
-        recommandations = await this.movieDb?.tvRecommendations({
+        const recommandations = await this.movieDb?.tvRecommendations({
           language: this.lang,
           id: tvshowId,
           page: p,
         });
-        if (!response?.results) { response = recommandations; } else {
+        if (!response?.results) {
+          response = recommandations;
+        } else {
           response.results = response.results.concat(recommandations?.results || []);
         }
       }
@@ -113,7 +135,7 @@ export class TmdbClient {
     return response;
   }
 
-  public async getMovie(movieId: number): Promise<MovieResponse | undefined> {
+  public async getMovie(movieId: number): Promise<MovieDetails | undefined> {
     await this.initMovieDb();
     const response = await this.movieDb?.movieInfo({
       id: movieId,
@@ -132,7 +154,7 @@ export class TmdbClient {
     return response;
   }
 
-  public async getTvshow(tvshowId: number): Promise<ShowResponse | undefined> {
+  public async getTvshow(tvshowId: number): Promise<ShowDetails | undefined> {
     await this.initMovieDb();
     const response = await this.movieDb?.tvInfo({
       id: tvshowId,
@@ -149,7 +171,7 @@ export class TmdbClient {
       language: this.lang,
       append_to_response: 'movie_credits,tv_credits',
     });
-    return (response as PersonWithCredits);
+    return response as PersonWithCredits;
   }
 
   public async searchMulti(query: string): Promise<Array<MovieResult | TvResult | PersonResult> | undefined> {
@@ -167,19 +189,37 @@ export class TmdbClient {
     if (cached && cached.expiration > Date.now()) {
       return cached.data;
     }
-    const movieResponse = await this.movieDb?.trending({ language: this.lang, media_type: 'movie', time_window: timeWindow });
-    const tvshowResponse = await this.movieDb?.trending({ language: this.lang, media_type: 'tv', time_window: timeWindow });
+    const movieResponse = await this.movieDb?.trending({
+      language: this.lang,
+      media_type: 'movie',
+      time_window: timeWindow,
+    });
+    const tvshowResponse = await this.movieDb?.trending({
+      language: this.lang,
+      media_type: 'tv',
+      time_window: timeWindow,
+    });
     const trending: Trending = {
       movies: (movieResponse?.results as MovieResult[]) || [],
       tvshows: (tvshowResponse?.results as TvResult[]) || [],
     };
-    localStorage.setItem(`trending_${timeWindow}`, JSON.stringify({
-      data: trending,
-      expiration: new Date(new Date().setHours(23, 59, 59, 999)).getTime(), // today at 23:59:59
-    }));
+    localStorage.setItem(
+      `trending_${timeWindow}`,
+      JSON.stringify({
+        data: trending,
+        expiration: new Date(new Date().setHours(23, 59, 59, 999)).getTime(), // today at 23:59:59
+      }),
+    );
     return trending;
   }
 }
 
 export const tmdbClient: TmdbClient = new TmdbClient();
 export default tmdbClient;
+
+export type MovieDetails = MovieResponse & {
+  release_dates?: {
+    results: { iso_3166_1: string; release_dates: { type: number; release_date: string; certification: string }[] }[];
+  };
+};
+export type ShowDetails = ShowResponse & { content_ratings?: { results: { iso_3166_1: string; rating: string }[] } };

@@ -1,34 +1,35 @@
 {
-  "dependencies": {
-    "@leeoniya/ufuzzy": "^1.0.2",
-    "bootstrap": "5.x",
-    "bootstrap-dark-5": "1.x",
-    "moviedb-promise": "^4.0.7",
-    "react": "18.x",
-    "react-bootstrap": "2.x",
-    "react-circular-progressbar": "2.x",
-    "react-dom": "18.x"
-  },
-  "devDependencies": {
-    "@types/react": "18.x",
-    "@types/react-dom": "18.x",
-    "@typescript-eslint/eslint-plugin": "^5.50.0",
-    "@typescript-eslint/parser": "^5.50.0",
-    "buffer": "^5.7.1",
-    "eslint": "^8.33.0",
-    "eslint-config-airbnb": "^19.0.4",
-    "eslint-config-airbnb-typescript": "^17.0.0",
-    "eslint-plugin-import": "^2.27.5",
-    "eslint-plugin-jsx-a11y": "^6.7.1",
-    "eslint-plugin-react": "^7.32.2",
-    "eslint-plugin-react-hooks": "^4.6.0",
-    "parcel": "^2.14.4",
-    "process": "^0.11.10",
-    "typescript": "^5.8.3"
+  "name": "jellyplay-frontend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
   },
   "scripts": {
-    "lint": "eslint --ext .ts,.tsx src",
-    "build": "npx parcel build ./src/index.html --public-url ./",
-    "watch": "npx parcel watch ./src/index.html --public-url ./"
+    "dev": "vite",
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src vite.config.ts",
+    "lint:fix": "biome lint --write src vite.config.ts",
+    "format": "biome format --write src vite.config.ts",
+    "check": "biome check src vite.config.ts"
+  },
+  "dependencies": {
+    "@leeoniya/ufuzzy": "^1.0.19",
+    "bootstrap": "^5.3.9",
+    "moviedb-promise": "^4.0.8",
+    "react": "^19.3.1",
+    "react-bootstrap": "^2.10.10",
+    "react-circular-progressbar": "^2.2.0",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
   }
 }

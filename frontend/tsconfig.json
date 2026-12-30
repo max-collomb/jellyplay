@@ -15,11 +15,15 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "jsx": "react",
-    "noFallthroughCasesInSwitch": false
+    "jsx": "react-jsx",
+    "noFallthroughCasesInSwitch": false,
+    "types": [
+      "vite/client"
+    ],
+    "rootDir": ".."
   },
   "include": [
-    ".eslintrc.js",
-    "src"
+    "src",
+    "vite.config.ts"
   ]
 }

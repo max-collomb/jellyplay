@@ -7,8 +7,8 @@ type YggSearchProps = {
   category: string;
 };
 
-export default class YggSearch extends React.Component<YggSearchProps, {}> {
-  render(): JSX.Element {
+export default class YggSearch extends React.Component<YggSearchProps> {
+  render(): React.JSX.Element {
     const { search, category } = this.props;
     return (
       <YggFrame

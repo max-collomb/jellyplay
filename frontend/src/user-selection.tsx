@@ -1,12 +1,12 @@
 import React from 'react';
 
-import { DbUser } from '../../api/src/types';
+import type { DbUser } from '../../api/src/types';
 
 type UserSelectionProps = {
   users: DbUser[];
   onValidation: (user: DbUser) => void;
 };
-type UserSelectionState = {};
+type UserSelectionState = Record<string, never>;
 
 export default class UserSelection extends React.Component<UserSelectionProps, UserSelectionState> {
   constructor(props: UserSelectionProps) {
@@ -20,19 +20,17 @@ export default class UserSelection extends React.Component<UserSelectionProps, U
     evt.preventDefault();
   }
 
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const { users } = this.props;
     return (
       <div className="d-flex flex-wrap justify-content-evenly mt-3">
-        {
-      users.map((user) => (
-        <div key={user.name} className="user-card" onClick={this.handleUserClick.bind(this, user)}>
-          <img src={`/images/users/${user.name}.svg`} alt={user.name} width="64" />
-          <br />
-          <span className="name">{user.name}</span>
-        </div>
-      ))
-    }
+        {users.map((user) => (
+          <div key={user.name} className="user-card" onClick={this.handleUserClick.bind(this, user)}>
+            <img src={`/images/users/${user.name}.svg`} alt={user.name} width="64" />
+            <br />
+            <span className="name">{user.name}</span>
+          </div>
+        ))}
       </div>
     );
   }

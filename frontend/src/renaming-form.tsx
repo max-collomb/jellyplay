@@ -4,10 +4,10 @@ import Button from 'react-bootstrap/Button';
 import Col from 'react-bootstrap/Col';
 import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
-import Spinner from 'react-bootstrap/Spinner';
 import Row from 'react-bootstrap/Row';
+import Spinner from 'react-bootstrap/Spinner';
 
-import { DbMovie } from '../../api/src/types';
+import type { DbMovie } from '../../api/src/types';
 
 import { ctx } from './common';
 
@@ -53,7 +53,7 @@ export default class RenamingForm extends React.Component<RenamingFormProps, Ren
     onClose();
   }
 
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const { movie } = this.props;
     const { filename, updating } = this.state;
     if (updating) {
@@ -66,7 +66,7 @@ export default class RenamingForm extends React.Component<RenamingFormProps, Ren
     }
     return (
       <>
-        <h4 className="mx-3 my-5">{ movie.filename }</h4>
+        <h4 className="mx-3 my-5">{movie.filename}</h4>
         <Form className="m-3">
           <Row className="justify-content-md-center">
             <Col>
@@ -76,8 +76,12 @@ export default class RenamingForm extends React.Component<RenamingFormProps, Ren
               </InputGroup>
             </Col>
             <Col md="auto">
-              <Button type="submit" className="mb-2" onClick={this.handleRenameClick.bind(this)}>Renommer</Button>
-              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>Annuler</Button>
+              <Button type="submit" className="mb-2" onClick={this.handleRenameClick.bind(this)}>
+                Renommer
+              </Button>
+              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>
+                Annuler
+              </Button>
             </Col>
           </Row>
         </Form>

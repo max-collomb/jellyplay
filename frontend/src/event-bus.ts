@@ -1,5 +1,6 @@
 // https://github.com/bcerati/js-event-bus
 
+// biome-ignore lint/suspicious/noExplicitAny: Heterogeneous callbacks share one listener registry.
 export type EventCallback = (...args: any[]) => void;
 
 type Listener = {
@@ -57,7 +58,7 @@ export class EventBus {
     this.die(eventName);
   }
 
-  emit(eventName: string, ...args: any) {
+  emit(eventName: string, ...args: unknown[]) {
     let listeners: Listener[] = [];
 
     // name exact match
@@ -92,11 +93,7 @@ export class EventBus {
     });
   }
 
-  private registerListener(
-    eventName: string,
-    callback: EventCallback,
-    triggerCapacity?: number,
-  ) {
+  private registerListener(eventName: string, callback: EventCallback, triggerCapacity?: number) {
     if (!this.hasListeners(eventName)) {
       this.listeners[eventName] = [];
     }

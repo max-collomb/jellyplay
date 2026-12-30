@@ -1,8 +1,7 @@
+import type { MovieRecommendationsResponse, MovieResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
-
 import Button from 'react-bootstrap/Button';
 import Spinner from 'react-bootstrap/Spinner';
-import { MovieResult, MovieRecommendationsResponse } from 'moviedb-promise/dist/request-types';
 
 import { ctx } from './common';
 import Rating from './rating';
@@ -19,7 +18,10 @@ type TmdbMovieRecommandationsState = {
   pageCount: number;
 };
 
-export default class TmdbMovieRecommandations extends React.Component<TmdbMovieRecommandationsProps, TmdbMovieRecommandationsState> {
+export default class TmdbMovieRecommandations extends React.Component<
+  TmdbMovieRecommandationsProps,
+  TmdbMovieRecommandationsState
+> {
   constructor(props: TmdbMovieRecommandationsProps) {
     super(props);
     const movieIds = new Set<number>();
@@ -31,7 +33,9 @@ export default class TmdbMovieRecommandations extends React.Component<TmdbMovieR
       pageCount: 1,
     };
     ctx.apiClient.getMovies().then((movies) => {
-      movies.forEach((movie) => movieIds.add(movie.tmdbid));
+      movies.forEach((movie) => {
+        movieIds.add(movie.tmdbid);
+      });
       this.setState({ movieIds });
     });
   }
@@ -43,12 +47,15 @@ export default class TmdbMovieRecommandations extends React.Component<TmdbMovieR
       this.setState({ pageLoaded: undefined });
     }
     if (pageLoaded === undefined && !hidden) {
-      this.setState({
-        recommandations: [],
-        loading: false,
-        pageLoaded: 0,
-        pageCount: 1,
-      }, this.loadNextPage.bind(this));
+      this.setState(
+        {
+          recommandations: [],
+          loading: false,
+          pageLoaded: 0,
+          pageCount: 1,
+        },
+        this.loadNextPage.bind(this),
+      );
     }
   }
 
@@ -67,7 +74,10 @@ export default class TmdbMovieRecommandations extends React.Component<TmdbMovieR
     if (pageLoaded !== undefined) {
       this.setState({ loading: true });
       const pages = pageLoaded === 0 ? [1, 2] : [pageLoaded + 1];
-      const response: MovieRecommendationsResponse | undefined = await ctx.tmdbClient?.getMovieRecommandations(movieId, pages);
+      const response: MovieRecommendationsResponse | undefined = await ctx.tmdbClient?.getMovieRecommandations(
+        movieId,
+        pages,
+      );
       this.setState({
         loading: false,
         recommandations: recommandations.concat(response?.results || []),
@@ -82,61 +92,66 @@ export default class TmdbMovieRecommandations extends React.Component<TmdbMovieR
     return id ? movieIds.has(id) : false;
   }
 
-  renderList(movies: MovieResult[]): JSX.Element {
+  renderList(movies: MovieResult[]): React.JSX.Element {
     return (
       <div className="d-flex flex-wrap mt-3">
-        {
-          movies.map((movie) => (
-            <div key={movie.id} className="media-card movie" onClick={this.handleClick.bind(this, movie.id)}>
-              <span className="poster" style={{ backgroundImage: `url(${ctx.tmdbClient?.baseUrl}w342${movie.poster_path})` }} />
+        {movies.map((movie) => (
+          <div key={movie.id} className="media-card movie" onClick={this.handleClick.bind(this, movie.id)}>
+            <span
+              className="poster"
+              style={{ backgroundImage: `url(${ctx.tmdbClient?.baseUrl}w342${movie.poster_path})` }}
+            />
+            <div>
+              {movie.vote_average ? <Rating value={movie.vote_average} /> : undefined}
               <div>
-                {movie.vote_average ? <Rating value={movie.vote_average} /> : undefined}
-                <div>
-                  <span className="title">{movie.title}</span>
-                  <span className="infos d-flex justify-content-between">
-                    <span className="year">{movie.release_date?.substring(0, 4)}</span>
-                  </span>
-                </div>
+                <span className="title">{movie.title}</span>
+                <span className="infos d-flex justify-content-between">
+                  <span className="year">{movie.release_date?.substring(0, 4)}</span>
+                </span>
               </div>
             </div>
-          ))
-        }
+          </div>
+        ))}
       </div>
     );
   }
 
-  render(): JSX.Element {
-    const {
-      recommandations, loading, pageLoaded, pageCount,
-    } = this.state;
+  render(): React.JSX.Element {
+    const { recommandations, loading, pageLoaded, pageCount } = this.state;
     const owned: MovieResult[] = [];
     const notOwned: MovieResult[] = [];
     const ids: Set<number> = new Set<number>();
     recommandations.forEach((r) => {
       if (r.id !== undefined && !ids.has(r.id)) {
         ids.add(r.id);
-        if (this.isOwned(r.id)) { owned.push(r); } else { notOwned.push(r); }
+        if (this.isOwned(r.id)) {
+          owned.push(r);
+        } else {
+          notOwned.push(r);
+        }
       }
     });
     return (
       <div style={{ minHeight: '800px' }}>
-        { owned.length ? (
+        {owned.length ? (
           <>
-            { this.renderList(owned) }
+            {this.renderList(owned)}
             <hr />
           </>
-        ) : null }
-        { this.renderList(notOwned) }
-        { loading
-          ? <div className="text-center"><Spinner animation="border" variant="light" /></div>
-          : null }
-        { pageLoaded !== undefined && pageLoaded < pageCount
-          ? (
-            <div className="mt-3 text-center">
-              <Button variant="outline-secondary" onClick={this.loadNextPage.bind(this)}>Plus</Button>
-            </div>
-          )
-          : null }
+        ) : null}
+        {this.renderList(notOwned)}
+        {loading ? (
+          <div className="text-center">
+            <Spinner animation="border" variant="light" />
+          </div>
+        ) : null}
+        {pageLoaded !== undefined && pageLoaded < pageCount ? (
+          <div className="mt-3 text-center">
+            <Button variant="outline-secondary" onClick={this.loadNextPage.bind(this)}>
+              Plus
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }
