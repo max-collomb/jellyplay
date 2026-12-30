@@ -1,5 +1,5 @@
 import type { DbDownload, Quotas, SeedboxFilter, SeedboxTorrent } from '@jellyplay/shared/models/download';
-import { getMovieAudiences, getTvshowAudiences } from '@jellyplay/shared/services/audience';
+import { isAutoImportActive } from '@jellyplay/shared/models/download';
 import React from 'react';
 import Button from 'react-bootstrap/Button';
 import ButtonGroup from 'react-bootstrap/ButtonGroup';
@@ -12,7 +12,7 @@ import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
 import Stack from 'react-bootstrap/Stack';
 
-import { ctx, parseFilename, renderFileSize, renderRelativeTimeString, searchCandidates } from './common';
+import { ctx, renderFileSize, renderRelativeTimeString } from './common';
 import ImportDownloadForm from './import-download-form';
 
 type GroupedDownloads = {
@@ -117,6 +117,10 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
         }
       }
     }
+    this.setState((state) => ({
+      autoImportingDownloads: state.autoImportingDownloads.filter((p) => !downloads.some((d) => d.path === p)),
+    }));
+    this.refreshDownloads();
   }
 
   handleImportFormClose(): void {
@@ -148,105 +152,11 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
     const { importingDownloads } = this.state;
     if (!importingDownloads) {
       ctx.apiClient.getDownloads().then((downloads) => {
-        this.setState({ downloads }, this.autoIdentifyDownloads.bind(this));
+        this.setState({ downloads });
       });
       ctx.apiClient.getSeedboxDownloads().then((torrents) => {
         this.setState({ torrents });
       });
-    }
-  }
-
-  async autoIdentifyDownloads(): Promise<void> {
-    const { downloads, autoImportingDownloads } = this.state;
-    if (downloads) {
-      const pendingDownloads = downloads.filter((dn) => dn.finished > 0 && !dn.imported && !dn.ignored);
-      // nettoyage de la liste autoImportingDownloads (après un import réussi, par exemple)
-      const pendingDownloadPathes = pendingDownloads.map((dn) => dn.path);
-      const prunedAutoImportingDownloads = autoImportingDownloads.filter((path) =>
-        pendingDownloadPathes.includes(path),
-      );
-      if (prunedAutoImportingDownloads.length !== autoImportingDownloads.length) {
-        this.setState({ autoImportingDownloads: prunedAutoImportingDownloads });
-      }
-      // première boucle pour éviter d'identifier plusieurs fois les épisodes d'une même série
-      for (const download of pendingDownloads) {
-        if (!download.autoId) {
-          if (
-            download.finished > 0 &&
-            ['.avi', '.mkv', '.mp4', '.mpg', '.mpeg', '.wmv'].includes(
-              download.path.substring(download.path.lastIndexOf('.')).toLowerCase(),
-            )
-          ) {
-            // première étape : on créé l'objet autoId avec le username en cours pour réserver l'autoIdentification. Un seul client fait l'auto-identification
-
-            await ctx.apiClient.setAutoId(download.path, {
-              username: ctx.user?.name || '',
-              mediaType: '',
-              tvshowExists: false,
-              tmdbId: -1,
-              filename: '',
-              audience: 999,
-              year: 0,
-            });
-          }
-        } else if (
-          download.autoId.username &&
-          download.autoId.tmdbId === -1 &&
-          download.autoId.username === ctx.user?.name
-        ) {
-          // deuxième étape : auto-identification
-
-          const parsedFilename = await parseFilename(download.path);
-
-          const results = await searchCandidates(
-            parsedFilename.title,
-            parsedFilename.year,
-            parsedFilename.mediaType,
-            [download],
-            parsedFilename.fileInfo,
-            parsedFilename.existingTvshows,
-          );
-          if (
-            parsedFilename.mediaType === 'movie' &&
-            results.selectedMovieCandidate &&
-            results.selectedMovieCandidate.id
-          ) {
-            const movieInfo = await ctx.tmdbClient.getMovie(results.selectedMovieCandidate.id);
-            const audiences = getMovieAudiences(movieInfo?.release_dates?.results);
-
-            await ctx.apiClient.setAutoId(download.path, {
-              username: ctx.user?.name || '',
-              mediaType: 'movie',
-              tvshowExists: false,
-              tmdbId: results.selectedMovieCandidate.id,
-              filename: results.importedFilename,
-              posterPath: results.selectedMovieCandidate.poster_path,
-              title: results.selectedMovieCandidate.title,
-              audience: audiences.length ? Math.max.apply(null, audiences) : 999,
-              year: parseFloat(results.selectedMovieCandidate.release_date?.substring(0, 4) || ''),
-            });
-          } else if (
-            parsedFilename.mediaType === 'tvshow' &&
-            results.selectedTvshowCandidate &&
-            results.selectedTvshowCandidate.id
-          ) {
-            const tvshowInfo = await ctx.tmdbClient.getTvshow(results.selectedTvshowCandidate.id);
-            const audiences = getTvshowAudiences(tvshowInfo?.content_ratings?.results);
-
-            await ctx.apiClient.setAutoId(download.path, {
-              username: ctx.user?.name || '',
-              mediaType: 'tvshow',
-              tvshowExists: results.tvshowExists === true,
-              tmdbId: results.selectedTvshowCandidate.id,
-              filename: results.importedFilename,
-              posterPath: results.selectedTvshowCandidate.poster_path,
-              title: results.selectedTvshowCandidate.name,
-              audience: audiences.length ? Math.max.apply(null, audiences) : 999,
-              year: parseFloat(results.selectedTvshowCandidate.first_air_date?.substring(0, 4) || ''),
-            });
-          }
-        }
-      }
     }
   }
 
@@ -323,7 +233,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
         if (groupedDownloads[prefix].length > 1) {
           const groupIsBeingImported = groupedDownloads[prefix].every((dn) => autoImportingDownloads.includes(dn.path));
           const groupCanBeImported = groupedDownloads[prefix].every(
-            (dn) => dn.finished > 0 && !dn.imported && !dn.ignored,
+            (dn) => !isAutoImportActive(dn) && dn.finished > 0 && !dn.imported && !dn.ignored,
           );
           const hasAutoId =
             !groupedDownloads[prefix][0].imported &&
@@ -526,7 +436,15 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                   </div>
                   <div className="d-flex mt-3">
                     <span className="align-self-center">{renderFileSize(download.size)}</span>
-                    {download.finished < 0 ? (
+                    {download.autoImportStatus === 'failed' && isNew && (
+                      <span className="ms-3 text-warning">Import automatique échoué</span>
+                    )}
+                    {isAutoImportActive(download) ? (
+                      <span className="ms-3">
+                        <Spinner size="sm" animation="border" />{' '}
+                        {download.autoImportStatus === 'identifying' ? 'Identification en cours…' : 'Import en cours…'}
+                      </span>
+                    ) : download.finished < 0 ? (
                       <>
                         <ProgressBar
                           variant="primary"

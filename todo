@@ -19,14 +19,14 @@ V2.0
 [x] [client-electron] Modernisation des dépendances (bump dernière version)
 [x] [frontend] Modernisation des dépendances (bump dernière version)
 [x] Suppression YGG
-[ ] Nouveau dossier `shared` avec les contracts / codes communs à `api` et `frontend`
+[x] Nouveau dossier `shared` avec les contracts / codes communs à `api` et `frontend`
+[x] Identification et import automatique après téléchargement d'un film / épisode
 [ ] [frontend] Meilleur gestion du scroll au retour arrière (utilisation )
 [ ] [frontend] navigation avec les flèches du clavier + entrée + back
 [ ] [frontend] améliorer l'affichage sur mobile
 [ ] Envoyer un signal WOL au nas (si réseau local)
 [ ] Afficher plus de détails sur un épisode de série (invités ?)
 [ ] Rechargement auto des métadonnées d'un film / d'une série si plus vielles que 30j ou date inexistante
-[ ] Identification et import automatique après téléchargement d'un film / épisode
 [ ] Modernisation visuelle
 [ ] Intégration Seerr / Sonarr / Radarr à étudier
 

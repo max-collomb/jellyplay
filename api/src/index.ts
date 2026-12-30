@@ -27,10 +27,12 @@ export async function main() {
   await startHttp(rootPath, catalog);
 
   await catalog.load();
+  catalog.resumeImports();
   // await catalog.updateAll();
 
   if (global.config.seedboxHost && global.config.seedboxPort) {
     const seedbox: Seedbox = new Seedbox({
+      onDownloaded: (download) => catalog.enqueueDownload(download),
       ruTorrentURL: global.config.ruTorrentURL,
       host: global.config.seedboxHost,
       port: global.config.seedboxPort,

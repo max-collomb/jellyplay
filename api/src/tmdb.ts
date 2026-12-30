@@ -149,6 +149,13 @@ export class TmdbClient {
     });
   }
 
+  async searchMovies(query: string, year: string) {
+    return (await this.movieDb.searchMovie({ language: this.lang, query, year: year ? Number(year) : undefined }))
+      .results;
+  }
+  async searchShows(query: string) {
+    return (await this.movieDb.searchTv({ language: this.lang, query })).results;
+  }
   public async getMovieData(movie: DbMovie): Promise<DbCredit[]> {
     const credits: DbCredit[] = [];
     const movieInfo = await this.movieDb.movieInfo({
@@ -270,7 +277,7 @@ export class TmdbClient {
     return [];
   }
 
-  public async getTvshowData(tvshow: DbTvshow): Promise<void> {
+  public async getTvshowData(tvshow: DbTvshow, selectAudience = Math.min): Promise<void> {
     const tvshowInfo = await this.movieDb.tvInfo({
       id: tvshow.tmdbid,
       language: this.lang,
@@ -297,7 +304,7 @@ export class TmdbClient {
       (tvshowInfo as { content_ratings?: { results: Parameters<typeof getTvshowAudiences>[0] } }).content_ratings
         ?.results,
     );
-    if (tvshow.audience === 999 && audiences.length) tvshow.audience = Math.min(...audiences);
+    if (tvshow.audience === 999 && audiences.length) tvshow.audience = selectAudience(...audiences);
     if ((tvshowInfo.vote_count ?? 0) > 0 && tvshowInfo.vote_average !== undefined) {
       tvshow.rating = tvshowInfo.vote_average;
       tvshow.ratingTs = Date.now();

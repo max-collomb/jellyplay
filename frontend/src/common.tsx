@@ -1,3 +1,13 @@
+import {
+  describeDownload,
+  firstCandidate,
+  generateFilename,
+  generateFoldername,
+  type ParsedFilename,
+} from '@jellyplay/shared/services/download';
+
+export { generateFilename, generateFoldername };
+
 import type { PublicConfig } from '@jellyplay/shared/contracts/config';
 import type { ParsedFilenameResponse } from '@jellyplay/shared/contracts/download';
 import type { DbDownload } from '@jellyplay/shared/models/download';
@@ -100,16 +110,6 @@ export function cleanString(s: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
-}
-
-export function cleanFileName(fileName: string): string {
-  return (
-    fileName
-      // biome-ignore lint/suspicious/noControlCharactersInRegex: Strip invalid filename characters.
-      .replace(/[<>:"/\\|?*\x00-\x1F]/g, ' ')
-      .replace(/\s{2,}/g, ' ')
-      .trim()
-  );
 }
 
 export function getMovieLanguage(movie: DbMovie): string {
@@ -349,14 +349,6 @@ export function renderRelativeTimeString(date: Date | number, lang = navigator.l
   return rtf.format(Math.floor(deltaSeconds / divisor), units[unitIndex]);
 }
 
-export type ParsedFilename = {
-  fileInfo?: FileInfo;
-  existingTvshows: { [key: string]: string };
-  mediaType: string;
-  title: string;
-  year: string;
-};
-
 const cachedParsedFilenames: { [key: string]: ParsedFilenameResponse } = {};
 
 export async function parseFilename(path: string): Promise<ParsedFilename> {
@@ -364,83 +356,8 @@ export async function parseFilename(path: string): Promise<ParsedFilename> {
     cachedParsedFilenames[path] = await ctx.apiClient.parseFilename(path);
   }
   const data = cachedParsedFilenames[path];
-  const isTvshow = /S\d+E\d+/i.test(path) || /\d{1,2}x\d{2}(?!\d)/i.test(path);
-  return {
-    fileInfo: data.fileInfo,
-    existingTvshows: data.existingTvshows,
-    mediaType: isTvshow ? 'tvshow' : 'movie',
-    title: isTvshow ? data.asTvshow?.title || data.title : data.asMovie?.title || data.title,
-    year: isTvshow ? '' : data.asMovie?.year || data.year || '',
-  };
+  return describeDownload(path, data);
 }
-
-export function generateFilename(
-  title: string,
-  year: string,
-  originalLang: string,
-  fileInfo: FileInfo | undefined,
-  path0: string,
-): string {
-  const path = path0.toLowerCase();
-  const duration = Math.round((fileInfo?.duration || 0) / 60);
-  let definition = ' ';
-  const width = fileInfo?.video.width || 0;
-  const height = fileInfo?.video.height || 0;
-  if (width > 3800 || height > 2000) {
-    definition = ' 2160p ';
-  } else if (width > 1900 || height > 1000) {
-    definition = ' 1080p ';
-  } else if (width > 1200 || height > 700) {
-    definition = ' 720p ';
-  }
-  let hasFR = false;
-  let hasEN = false;
-  fileInfo?.audio.forEach((a) => {
-    if (a.lang.toLowerCase().startsWith('fr')) {
-      hasFR = true;
-    } else if (a.lang.toLowerCase().startsWith('en') || a.lang.toLowerCase().includes('anglais')) {
-      hasEN = true;
-    }
-  });
-  let hasFRsubs = false;
-  fileInfo?.subtitles.forEach((s) => {
-    if (s.toLowerCase().startsWith('fr')) {
-      hasFRsubs = true;
-    }
-  });
-  let vf = 'vf';
-  if (originalLang === 'fr') {
-    vf = 'vof';
-  } else if (path.includes('vfq')) {
-    vf = 'vfq';
-  } else if (path.includes('vff') || path.includes('truefrench')) {
-    vf = 'vff';
-  }
-  let language = '';
-  if (hasFR && hasEN && hasFRsubs) {
-    language = `${vf}+vost`;
-  } else if (hasFR && !hasEN) {
-    language = vf;
-  } else if (hasEN && hasFRsubs) {
-    language = 'vost';
-  }
-  return cleanFileName(
-    `${title} (${year}) [${duration}'${definition}${language}]${path.substring(path.lastIndexOf('.'))}`,
-  );
-}
-
-export function generateFoldername(
-  title: string,
-  existingTvshows: { [key: string]: string } | undefined,
-  id?: number,
-  includeId: boolean = false,
-): string {
-  if (id && existingTvshows?.[`id${id}`]) {
-    return existingTvshows[`id${id}`];
-  }
-  return cleanFileName(title + (includeId && id ? ` [id${id}]` : ''));
-}
-
 export type SearchResult = {
   movieCandidates?: MovieResult[];
   selectedMovieCandidate?: MovieResult;
@@ -467,8 +384,8 @@ export async function searchCandidates(
       cachedMovieResults[`${title}_${year}`] = await ctx.tmdbClient.getMovieCandidates(title, year);
     }
     result.movieCandidates = cachedMovieResults[`${title}_${year}`];
-    if (result.movieCandidates && result.movieCandidates.length > 0) {
-      result.selectedMovieCandidate = result.movieCandidates[0];
+    result.selectedMovieCandidate = firstCandidate(result.movieCandidates);
+    if (result.selectedMovieCandidate) {
       result.importedFilename = generateFilename(
         result.selectedMovieCandidate.title || '',
         result.selectedMovieCandidate.release_date?.substring(0, 4) || '',
@@ -482,8 +399,8 @@ export async function searchCandidates(
       cachedTvResults[title] = await ctx.tmdbClient.getTvCandidates(title);
     }
     result.tvshowCandidates = cachedTvResults[title];
-    if (result.tvshowCandidates && result.tvshowCandidates.length > 0) {
-      result.selectedTvshowCandidate = result.tvshowCandidates[0];
+    result.selectedTvshowCandidate = firstCandidate(result.tvshowCandidates);
+    if (result.selectedTvshowCandidate) {
       result.tvshowExists = !!existingTvshows?.[`id${result.selectedTvshowCandidate.id}`];
       result.importedFilename = generateFoldername(
         result.selectedTvshowCandidate.name || '',

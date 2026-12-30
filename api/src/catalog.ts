@@ -6,11 +6,17 @@ import type { ConfigResponse } from '@jellyplay/shared/contracts/config';
 import type { ParsedFilenameResponse } from '@jellyplay/shared/contracts/download';
 import { type MediaType, SeenStatus } from '@jellyplay/shared/enums';
 import type { DbCredit } from '@jellyplay/shared/models/credit';
-import type { AutoId } from '@jellyplay/shared/models/download';
+import { type AutoId, type DbDownload, isAutoImportActive } from '@jellyplay/shared/models/download';
 import type { FileInfo } from '@jellyplay/shared/models/media';
 import type { DbMovie, UserMovieStatus } from '@jellyplay/shared/models/movie';
 import type { DbTvshow, Episode, UserEpisodeStatus, UserTvshowStatus } from '@jellyplay/shared/models/tvshow';
 import type { UserWish } from '@jellyplay/shared/models/wish';
+import {
+  describeDownload,
+  firstCandidate,
+  generateFilename,
+  generateFoldername,
+} from '@jellyplay/shared/services/download';
 import { selectCurrentEpisode } from '@jellyplay/shared/services/episode';
 import { checkDiskSpace } from 'check-disk-space';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -268,10 +274,7 @@ export class Catalog {
       });
     } else {
       for (const download of this.tables.downloads.find()) {
-        // if (download.autoId) {
-        //   delete download.autoId;
-        //   this.tables.downloads.update(download);
-        // }
+        if (isAutoImportActive(download)) continue;
         if (download.started && new Date(download.started) < new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)) {
           // si plus vieux que 60 jours
           this.log(`[-] removing download ${download.path} (older than 60 days)`);
@@ -346,9 +349,21 @@ export class Catalog {
 
   public async load(): Promise<void> {
     this.scanning = true;
+    try {
+      await this.serialize(() => this.scanLibrary());
+    } finally {
+      this.scanning = false;
+    }
+  }
+  private async scanLibrary() {
+    this.scanning = true;
     this.scanLogs = '';
     console.log('begin catalog_load');
     await this.dbReady;
+    if (!this.recovered) {
+      await this.restoreInterruptedMoves();
+      this.recovered = true;
+    }
     const creditSet: Set<number> = new Set<number>();
     const imgFilenameSet: Set<string> = new Set<string>();
     // await new Promise(resolve => setTimeout(resolve, 1_000));
@@ -1004,6 +1019,10 @@ export class Catalog {
 
   public async parseFilename(request: FastifyRequest, reply: FastifyReply) {
     const body: FilenameMessage = request.body as FilenameMessage;
+    return reply.send({ parsedFilename: await this.analyzeDownload(body.filename) });
+  }
+  private async analyzeDownload(filename: string) {
+    const body = { filename };
     const existingTvshows: { [key: string]: string } = {};
     this.tables.tvshows?.find().forEach((tvshow) => {
       existingTvshows[`id${tvshow.tmdbid}`] = tvshow.foldername;
@@ -1028,7 +1047,7 @@ export class Catalog {
       );
       parsedFilename.fileInfo = fileInfo;
     }
-    reply.send({ parsedFilename });
+    return parsedFilename;
   }
 
   private async insertCredits(credits: DbCredit[]): Promise<void> {
@@ -1126,7 +1145,7 @@ export class Catalog {
       tvshow.countries = [];
 
       await this.tmdbClient.getTvshowData(tvshow);
-      await this.scanTvshows(new Set<number>(), new Set<string>());
+      await this.serialize(() => this.scanTvshows(new Set<number>(), new Set<string>()));
       this.lastUpdate = Date.now();
       // pas de ménage des données de l'ancienne série => sera fait lors du prochain scan complet
     }
@@ -1306,6 +1325,7 @@ export class Catalog {
   public async ignoreDownload(request: FastifyRequest, reply: FastifyReply) {
     const body: DownloadMessage = request.body as DownloadMessage;
     const download = this.tables.downloads?.findOne({ path: body.path });
+    if (download && isAutoImportActive(download)) return reply.status(409).send({ error: 'Import in progress' });
     if (download) {
       download.ignored = !download.ignored;
       this.lastUpdate = Date.now();
@@ -1316,6 +1336,7 @@ export class Catalog {
   public async deleteDownload(request: FastifyRequest, reply: FastifyReply) {
     const body: DownloadMessage = request.body as DownloadMessage;
     const download = this.tables.downloads?.findOne({ path: body.path });
+    if (download && isAutoImportActive(download)) return reply.status(409).send({ error: 'Import in progress' });
     if (this.tables.downloads && download) {
       this.tables.downloads.remove(download);
       this.lastUpdate = Date.now();
@@ -1326,89 +1347,223 @@ export class Catalog {
   public async setAutoId(request: FastifyRequest, reply: FastifyReply) {
     const body: AutoIdMessage = request.body as AutoIdMessage;
     const download = this.tables.downloads?.findOne({ path: body.path });
+    if (download && isAutoImportActive(download)) return reply.status(409).send({ error: 'Import in progress' });
     if (!download) {
       reply.status(404);
       return reply.send({ error: 'download not found' });
     }
-    if (!download.autoId || download.autoId.username === body.autoId.username) {
-      download.autoId = body.autoId;
-      this.tables.downloads?.update(download);
-    }
+    download.autoId = body.autoId;
+    this.updateDownload(download);
     return reply.send({ download });
   }
 
-  public async importMovieDownload(request: FastifyRequest, reply: FastifyReply) {
-    const body: ImportMovieDownloadMessage = request.body as ImportMovieDownloadMessage;
-    const download = this.tables.downloads?.findOne({ path: body.path });
-    if (!download) {
-      reply.status(404);
-      return reply.send({ error: 'download not found' });
-    }
-    const filename: string = path.basename(body.filename);
-    const filepath: string = path.join(this.moviesPath, filename);
-    // const filepath: string = path.join(global.config.tmpPath, path.basename(body.path));
-    if (this.tables.movies?.find({ filename }).length === 0) {
-      try {
-        await fs.promises.rename(path.join(global.config.tmpPath, path.basename(body.path)), filepath);
-        this.lastUpdate = Date.now();
-      } catch (error) {
-        console.log(error);
-        reply.status(500);
-        return reply.send({ error });
-      }
-      console.log(`[+] file added ${filename}`);
-      try {
-        const newMovie: DbMovie = {
-          filename,
-          tmdbid: body.tmdbId,
-          title: '',
-          originalTitle: '',
-          year: body.year,
-          duration: -1,
-          directors: [],
-          writers: [],
-          cast: [],
-          genres: [],
-          countries: [],
-          audience: body.audience === undefined ? 999 : body.audience,
-          synopsys: '',
-          backdropPath: '',
-          posterPath: '',
-          created: 0,
-          filesize: -1,
-          video: { width: -1, height: -1, codec: '' },
-          audio: [],
-          subtitles: [],
-          userStatus: [],
-          searchableContent: '',
-          rating: 0,
-          ratingTs: 0,
-        };
-        const credits: DbCredit[] = await this.tmdbClient.getMovieData(newMovie);
-        await mediaInfo(newMovie, filepath, this.log.bind(this));
-        this.tables.movies.insert(newMovie);
-        await this.insertCredits(credits);
-        download.imported = true;
-        this.tables.downloads?.update(download);
-        return reply.send({ newMovie });
-      } catch (e) {
-        console.error(e);
-        console.log(e instanceof Error ? `[error] ${e.message}` : '[error] Unknown Error');
+  private recovered = false;
+  // Restore files moved before the database commit, before the general scan can guess their identity.
+  private async restoreInterruptedMoves() {
+    for (const d of this.tables.downloads?.find() ?? []) {
+      const id = d.autoId;
+      if (d.autoImportStatus !== 'importing' || !id || d.imported || d.ignored) continue;
+      const filename = path.basename(d.path);
+      const source = path.join(global.config.tmpPath, filename);
+      if (fs.existsSync(source)) continue;
+      const name = path.basename(id.filename);
+      const movie = id.mediaType === 'movie';
+      const indexed = movie
+        ? this.tables.movies?.findOne({ filename: name })
+        : this.tables.tvshows?.findOne({ foldername: name })?.episodes.some((e) => e.filename === filename);
+      const target = movie ? path.join(this.moviesPath, name) : path.join(this.tvshowsPath, name, filename);
+      if (!indexed && fs.existsSync(target) && fs.statSync(target).size === d.size) {
+        await fs.promises.rename(target, source);
+        if (!movie && !this.tables.tvshows?.findOne({ foldername: name }))
+          await fs.promises.rmdir(path.dirname(target)).catch(console.error);
       }
     }
-    reply.status(500);
-    return reply.send({ error: 'File already exists' });
   }
-
-  public async importTvshowDownload(request: FastifyRequest, reply: FastifyReply) {
-    const body: ImportTvshowDownloadMessage = request.body as ImportTvshowDownloadMessage;
-    const download = this.tables.downloads?.findOne({ path: body.path });
-    if (!download) {
-      reply.status(404);
-      return reply.send({ error: 'download not found' });
+  private queue = Promise.resolve();
+  private serialize<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(task);
+    this.queue = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
+  }
+  private updateDownload(d: DbDownload) {
+    this.tables.downloads?.update(d);
+    this.lastUpdate = Date.now();
+  }
+  private checkpoint() {
+    return new Promise<void>((resolve, reject) => this.db.saveDatabase((err) => (err ? reject(err) : resolve())));
+  }
+  resumeImports() {
+    for (const d of this.tables.downloads?.find() ?? []) {
+      if (isAutoImportActive(d) && !d.imported && !d.ignored) this.enqueueDownload(d, true);
     }
-    const foldername: string = path.basename(body.foldername);
-    const folderpath: string = path.join(this.tvshowsPath, foldername);
+  }
+  enqueueDownload(d: DbDownload, resume = false) {
+    if (!resume) d.autoImportStatus = 'identifying';
+    this.updateDownload(d);
+    const saved = this.checkpoint().catch((error: unknown) => ({ error }));
+    return this.serialize(async () => {
+      try {
+        const failure = await saved;
+        if (failure) throw failure.error;
+        const source = path.join(global.config.tmpPath, path.basename(d.path));
+        if (resume && d.autoImportStatus === 'importing' && d.autoId && !fs.existsSync(source)) {
+          const id = d.autoId;
+          const movie = id.mediaType === 'movie';
+          const target = movie
+            ? path.join(this.moviesPath, path.basename(id.filename))
+            : path.join(this.tvshowsPath, path.basename(id.filename), path.basename(source));
+          const record = movie
+            ? this.tables.movies?.findOne({ filename: id.filename })
+            : this.tables.tvshows?.findOne({ foldername: id.filename });
+          if (
+            !record ||
+            record.tmdbid !== id.tmdbId ||
+            !fs.existsSync(target) ||
+            ('episodes' in record && !record.episodes.some((e) => e.filename === path.basename(source)))
+          )
+            throw Error('Incomplete import');
+        } else {
+          const id = resume && d.autoImportStatus === 'importing' && d.autoId ? d.autoId : await this.identify(d.path);
+          d.autoId = id;
+          d.autoImportStatus = 'importing';
+          this.updateDownload(d);
+          await this.checkpoint();
+          if (id.mediaType === 'movie')
+            id.audience = (await this.importMovie({ ...id, path: d.path })).newMovie.audience;
+          else
+            id.audience = (await this.importShow({ ...id, path: d.path, foldername: id.filename })).newTvshow.audience;
+        }
+        d.imported = true;
+        delete d.autoImportStatus;
+      } catch (error) {
+        console.error(d.path, d.autoImportStatus, error);
+        d.autoImportStatus = 'failed';
+      }
+      this.updateDownload(d);
+      await this.checkpoint().catch(console.error);
+    });
+  }
+  private async identify(filename: string): Promise<AutoId> {
+    const { title, year, mediaType, fileInfo, existingTvshows } = describeDownload(
+      filename,
+      await this.analyzeDownload(filename),
+    );
+    if (!title || !fileInfo) throw Error('Missing media information');
+    const base = { username: '', mediaType, audience: 999 };
+    if (mediaType === 'movie') {
+      const m = firstCandidate(await this.tmdbClient.searchMovies(title, year));
+      if (!m?.id || !m.title) throw Error('Movie not found');
+      const date = m.release_date?.slice(0, 4) || '';
+      return {
+        ...base,
+        tvshowExists: false,
+        tmdbId: m.id,
+        title: m.title,
+        year: Number(date),
+        posterPath: m.poster_path ?? undefined,
+        filename: generateFilename(m.title, date, m.original_language || '', fileInfo, filename),
+      };
+    }
+    const t = firstCandidate(await this.tmdbClient.searchShows(title));
+    if (!t?.id || !t.name) throw Error('Show not found');
+    const existing = this.tables.tvshows?.findOne({ tmdbid: t.id });
+    return {
+      ...base,
+      audience: existing?.audience ?? 999,
+      tvshowExists: !!existing,
+      tmdbId: t.id,
+      title: t.name,
+      year: Number(t.first_air_date?.slice(0, 4) || ''),
+      posterPath: t.poster_path ?? undefined,
+      filename: generateFoldername(t.name, existingTvshows, t.id),
+    };
+  }
+  public importMovieDownload(request: FastifyRequest, reply: FastifyReply) {
+    const body = request.body as ImportMovieDownloadMessage;
+    return this.manualImport(body.path, reply, () => this.importMovie(body));
+  }
+  public importTvshowDownload(request: FastifyRequest, reply: FastifyReply) {
+    const body = request.body as ImportTvshowDownloadMessage;
+    return this.manualImport(body.path, reply, () => this.importShow(body));
+  }
+  private async manualImport(filename: string, reply: FastifyReply, task: () => Promise<unknown>) {
+    const d = this.tables.downloads?.findOne({ path: filename });
+    if (!d) return reply.status(404).send({ error: 'download not found' });
+    if (isAutoImportActive(d) || d.imported || d.finished <= 0)
+      return reply.status(409).send({ error: 'Download unavailable' });
+    return this.serialize(async () => {
+      if (d.imported || d.ignored || !this.tables.downloads?.findOne({ path: filename }))
+        return reply.status(409).send({ error: 'Download unavailable' });
+      try {
+        const result = await task();
+        d.imported = true;
+        delete d.autoImportStatus;
+        this.updateDownload(d);
+        return reply.send(result);
+      } catch (error) {
+        console.error(error);
+        return reply.status(500).send({ error: String(error) });
+      }
+    });
+  }
+  private async importMovie(body: ImportMovieDownloadMessage) {
+    const filename = path.basename(body.filename);
+    const filepath = path.join(this.moviesPath, filename);
+    const source = path.join(global.config.tmpPath, path.basename(body.path));
+    if (!this.tables.movies || this.tables.movies.findOne({ filename }) || fs.existsSync(filepath))
+      throw Error('File already exists');
+    const newMovie: DbMovie = {
+      filename,
+      tmdbid: body.tmdbId,
+      title: '',
+      originalTitle: '',
+      year: body.year,
+      duration: -1,
+      directors: [],
+      writers: [],
+      cast: [],
+      genres: [],
+      countries: [],
+      audience: body.audience === undefined ? 999 : body.audience,
+      synopsys: '',
+      backdropPath: '',
+      posterPath: '',
+      created: 0,
+      filesize: -1,
+      video: { width: -1, height: -1, codec: '' },
+      audio: [],
+      subtitles: [],
+      userStatus: [],
+      searchableContent: '',
+      rating: 0,
+      ratingTs: 0,
+    };
+
+    const credits = await this.tmdbClient.getMovieData(newMovie);
+    await mediaInfo(newMovie, source, this.log.bind(this));
+    await this.insertCredits(credits);
+    if (fs.existsSync(filepath)) throw Error('File already exists');
+    await fs.promises.rename(source, filepath);
+    try {
+      this.tables.movies.insert(newMovie);
+    } catch (error) {
+      await fs.promises.rename(filepath, source);
+      throw error;
+    }
+    return { newMovie };
+  }
+  private async importShow(body: ImportTvshowDownloadMessage) {
+    const foldername = path.basename(body.foldername);
+    if (!foldername || foldername === '.' || foldername === '..' || !this.tables.tvshows) throw Error('Invalid folder');
+    const folderpath = path.join(this.tvshowsPath, foldername);
+    const filename = path.basename(body.path);
+    const source = path.join(global.config.tmpPath, filename);
+    const target = path.join(folderpath, filename);
+    const existing = this.tables.tvshows.findOne({ foldername });
+    if (fs.existsSync(target) || (existing && existing.tmdbid !== body.tmdbId)) throw Error('Destination conflict');
     const newTvshow: DbTvshow = {
       foldername,
       tmdbid: body.tmdbId,
@@ -1432,35 +1587,25 @@ export class Catalog {
       rating: 0,
       ratingTs: 0,
     };
-    try {
-      if (!fs.existsSync(folderpath)) {
-        await fs.promises.mkdir(folderpath);
-        try {
-          await this.tmdbClient.getTvshowData(newTvshow);
-          this.tables.tvshows?.insert(newTvshow);
-        } catch (e) {
-          console.error(e);
-          console.log(e instanceof Error ? `[error] ${e.message}` : '[error] Unknown Error');
-        }
-      } else if (fs.existsSync(path.join(folderpath, path.basename(body.path)))) {
-        reply.status(500);
-        return reply.send({ error: 'File already exists' });
-      }
-      await fs.promises.rename(
-        path.join(global.config.tmpPath, path.basename(body.path)),
-        path.join(folderpath, path.basename(body.path)),
-      );
-      this.lastUpdate = Date.now();
-    } catch (error) {
-      console.log(error);
-      reply.status(500);
-      return reply.send({ error });
-    }
-    console.log(`[+] file added ${path.join(folderpath, path.basename(body.path))}`);
-    await this.scanTvshows(new Set<number>(), new Set<string>());
 
-    download.imported = true;
-    this.tables.downloads?.update(download);
-    return reply.send({ newTvshow });
+    if (!existing) await this.tmdbClient.getTvshowData(newTvshow, Math.max);
+    const created = !fs.existsSync(folderpath);
+    if (created) await fs.promises.mkdir(folderpath);
+    let moved = false;
+    try {
+      if (fs.existsSync(target)) throw Error('File already exists');
+      await fs.promises.rename(source, target);
+      moved = true;
+      if (!existing) this.tables.tvshows.insert(newTvshow);
+      await this.scanTvshows(new Set(), new Set());
+      const show = this.tables.tvshows.findOne({ foldername });
+      if (!show?.episodes.some((e) => e.filename === filename)) throw Error('Episode not indexed');
+      return { newTvshow: show };
+    } catch (error) {
+      if (moved) await fs.promises.rename(target, source);
+      if (!existing && this.tables.tvshows.findOne({ foldername })) this.tables.tvshows.remove(newTvshow);
+      if (created) await fs.promises.rmdir(folderpath).catch(console.error);
+      throw error;
+    }
   }
 }

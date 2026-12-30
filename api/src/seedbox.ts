@@ -1,9 +1,11 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import type { DbDownload, Quota, SeedboxFilter, SeedboxTorrent } from '@jellyplay/shared/models/download';
 import { Client } from 'basic-ftp';
 import type { Collection } from 'lokijs';
 
 export type SeedboxOptions = {
+  onDownloaded: (download: DbDownload) => void;
   ruTorrentURL: string;
   host: string;
   port: number;
@@ -77,8 +79,14 @@ export class Seedbox {
         await ftpClient.cd(this.options.path);
         fileList = await this.listRecursive(ftpClient, this.options.path);
         const newFileList: DbDownload[] = [];
+        // Two remote directories can contain the same basename. Defer the second transfer
+        // until the first file has left the staging directory.
+        const reserved = new Set<string>();
         for (const download of fileList) {
           if (downloads.find({ path: download.path }).length === 0) {
+            const target = path.join(this.options.localPath, path.basename(download.path));
+            if (reserved.has(target.toLowerCase()) || fs.existsSync(target)) continue;
+            reserved.add(target.toLowerCase());
             newFileList.push(download);
             downloads.insert(download);
           }
@@ -100,7 +108,7 @@ export class Seedbox {
             console.log(`${now()} download finished`);
             download.finished = Date.now();
             download.progress = 100;
-            downloads.update(download);
+            this.options.onDownloaded(download);
           } catch (err) {
             console.log(err);
           }

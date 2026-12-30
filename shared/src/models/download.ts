@@ -18,6 +18,7 @@ export type DbDownload = {
   finished: number;
   imported: boolean;
   ignored: boolean;
+  autoImportStatus?: 'identifying' | 'importing' | 'failed';
   autoId?: AutoId;
 };
 
@@ -46,3 +47,7 @@ export type Quotas = {
   seedbox: Quota;
   nas: Quota;
 };
+
+export function isAutoImportActive(d: DbDownload) {
+  return d.autoImportStatus === 'identifying' || d.autoImportStatus === 'importing';
+}
