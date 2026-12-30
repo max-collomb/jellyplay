@@ -15,9 +15,9 @@ V2.0
 [x] Ne plus intégrer les exécutables mpv manuellement
 [x] Corriger erreurs de lint dans `api`
 [x] Faire fonctionner `browser://` hors Electron
-[ ] [api] Modernisation des dépendances (bump dernières versions)
+[x] [api] Modernisation des dépendances (bump dernières versions)
+[x] [client-electron] Modernisation des dépendances (bump dernière version)
 [ ] [frontend] Modernisation des dépendances (bump dernière version)
-[ ] [client-electron] Modernisation des dépendances (bump dernière version)
 [ ] Nouveau dossier `shared` avec les contracts / codes communs à `api` et `frontend`
 [ ] Suppression YGG
 [ ] [frontend] Meilleur gestion du scroll au retour arrière (utilisation )
