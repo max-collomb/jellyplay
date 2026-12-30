@@ -1,9 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { filenameParse } from '@ctrl/video-filename-parser';
 import { checkDiskSpace } from 'check-disk-space';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import fs from 'fs';
 import Loki from 'lokijs';
-import path from 'path';
 import { type MediaType, SeenStatus } from './enums.js';
 import type { Seedbox } from './seedbox.js';
 import { extractMovieTitle, mediaInfo, TmdbClient } from './tmdb.js';
@@ -667,7 +667,9 @@ export class Catalog {
       for (const tvshow of this.tables.tvshows.find()) {
         if (foldernameSet.has(tvshow.foldername)) {
           for (const season of tvshow.seasons) {
-            for (const credit of season.cast) creditSet.add(credit.tmdbid);
+            for (const credit of season.cast) {
+              creditSet.add(credit.tmdbid);
+            }
           }
           imgFilenameSet
             .add(path.join('backdrops_w1280', tvshow.backdropPath))
@@ -725,7 +727,9 @@ export class Catalog {
   }
 
   public async getMovie(request: FastifyRequest, reply: FastifyReply) {
-    reply.send({ movie: this.tables.movies?.find({ tmdbid: (request.params as any).movieId }) });
+    reply.send({
+      movie: this.tables.movies?.find({ tmdbid: Number((request.params as { movieId: string }).movieId) }),
+    });
   }
 
   public async getTvshows(_request: FastifyRequest, reply: FastifyReply) {
@@ -738,7 +742,7 @@ export class Catalog {
 
   public async getHome(request: FastifyRequest, reply: FastifyReply) {
     const RECENT_LENGTH_MAX = 20;
-    const user = this.tables.users?.findOne({ name: (request.params as any).userName });
+    const user = this.tables.users?.findOne({ name: (request.params as { userName: string }).userName });
     const lists: HomeLists = {
       inProgress: [],
       recentMovies: [],
@@ -916,7 +920,10 @@ export class Catalog {
   }
 
   public async getScanProgress(request: FastifyRequest, reply: FastifyReply) {
-    reply.send({ logs: this.scanLogs.substring(parseFloat((request.params as any).offset)), finished: !this.scanning });
+    reply.send({
+      logs: this.scanLogs.substring(parseFloat((request.params as { offset: string }).offset)),
+      finished: !this.scanning,
+    });
   }
 
   public async setMovieStatus(request: FastifyRequest, reply: FastifyReply) {
@@ -1204,7 +1211,7 @@ export class Catalog {
     return reply.send({});
   }
 
-  public async getWishes(request: FastifyRequest, reply: FastifyReply) {
+  public async getWishes(_request: FastifyRequest, reply: FastifyReply) {
     reply.send({ list: this.tables.wishes?.find(), lastUpdate: this.lastUpdate });
   }
 
@@ -1254,11 +1261,11 @@ export class Catalog {
     reply.send({ wish });
   }
 
-  public async getDownloads(request: FastifyRequest, reply: FastifyReply) {
+  public async getDownloads(_request: FastifyRequest, reply: FastifyReply) {
     reply.send({ list: this.tables.downloads?.find(), lastUpdate: this.lastUpdate });
   }
 
-  public async checkSeedbox(request: FastifyRequest, reply: FastifyReply) {
+  public async checkSeedbox(_request: FastifyRequest, reply: FastifyReply) {
     if (this.seedbox && this.tables.downloads) {
       this.seedbox.downloadNewFiles(this.tables.downloads);
     }
@@ -1293,7 +1300,7 @@ export class Catalog {
     }
   }
 
-  public async getTorrentList(request: FastifyRequest, reply: FastifyReply) {
+  public async getTorrentList(_request: FastifyRequest, reply: FastifyReply) {
     try {
       const list = await this.seedbox?.getTorrentList();
       reply.send({ list });
@@ -1302,7 +1309,7 @@ export class Catalog {
     }
   }
 
-  public async getTorrentFilters(request: FastifyRequest, reply: FastifyReply) {
+  public async getTorrentFilters(_request: FastifyRequest, reply: FastifyReply) {
     try {
       const list = await this.seedbox?.getTorrentFilters();
       reply.send({ list });
@@ -1311,7 +1318,7 @@ export class Catalog {
     }
   }
 
-  public async getQuotas(request: FastifyRequest, reply: FastifyReply) {
+  public async getQuotas(_request: FastifyRequest, reply: FastifyReply) {
     try {
       const seedboxQuota = await this.seedbox?.getQuota();
       const diskspace = await checkDiskSpace(global.config.tmpPath);
@@ -1323,7 +1330,7 @@ export class Catalog {
   }
 
   public async removeTorrent(request: FastifyRequest, reply: FastifyReply) {
-    const { hash } = request.body as any;
+    const { hash } = request.body as { hash: string };
     try {
       await this.seedbox?.removeTorrent(hash);
       reply.send({});

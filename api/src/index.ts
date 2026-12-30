@@ -1,7 +1,7 @@
-import fs from 'fs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cron from 'node-cron';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { Catalog } from './catalog.js';
 import { startHttp } from './http.js';
 import { Seedbox } from './seedbox.js';

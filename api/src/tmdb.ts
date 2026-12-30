@@ -1,10 +1,10 @@
+import { createWriteStream, existsSync, promises as fsPromises, statSync } from 'node:fs';
+import * as https from 'node:https';
+import path from 'node:path';
 import { filenameParse, type ParsedShow } from '@ctrl/video-filename-parser';
-import { createWriteStream, existsSync, promises as fsPromises, statSync } from 'fs';
-import * as https from 'https';
 import type { MediaInfo, MediaInfoResult, ReadChunkFunc } from 'mediainfo.js';
 import MediaInfoFactory from 'mediainfo.js';
 import { MovieDb } from 'moviedb-promise';
-import path from 'path';
 import { getMovieAudiences, getTvshowAudiences } from './audience.js';
 import type { DbCredit, DbMovie, DbTvshow, Episode, ExtractedMovieInfos, FileInfo, Season } from './types.js';
 
@@ -22,7 +22,7 @@ const downloadImage = async (url: string, dest: string): Promise<string> =>
         if (res.statusCode !== 200) {
           // Consume response data to free up memory
           res.resume();
-          reject(new Error('Request Failed.\n' + `Status Code: ${res.statusCode}`));
+          reject(new Error(`Request Failed.\nStatus Code: ${res.statusCode}`));
           return;
         }
 
@@ -82,23 +82,23 @@ export const mediaInfo = async (
     if (existsSync(`${filename}.srt`)) {
       media.subtitles.push('SRT');
     }
-    if ((mediaInfoResult as any).media?.track?.length) {
-      for (const track of (mediaInfoResult as any).media.track) {
+    if (mediaInfoResult.media?.track?.length) {
+      for (const track of mediaInfoResult.media.track) {
         switch (track['@type']) {
           case 'General':
-            media.filesize = track.FileSize;
-            media.duration = parseFloat(track.Duration);
+            media.filesize = Number(track.FileSize ?? fileSize);
+            media.duration = Number(track.Duration ?? 0);
             break;
           case 'Video':
             media.video = {
-              width: track.Width,
-              height: track.Height,
-              codec: track.Format || track.CodecId || track.Encoded_Library_Name || '',
+              width: Number(track.Width ?? 0),
+              height: Number(track.Height ?? 0),
+              codec: track.Format || track.CodecID || track.Encoded_Library_Name || '',
             };
             break;
           case 'Audio':
             media.audio.push({
-              ch: track.Channels || track.Channel || '',
+              ch: Number(track.Channels ?? 0),
               codec: track.Title || track.Format || '',
               lang: track.Language || '',
             });
@@ -213,11 +213,13 @@ export class TmdbClient {
         }
       }
     }
-    const audiences = getMovieAudiences((movieInfo as any).release_dates?.results);
+    const audiences = getMovieAudiences(
+      (movieInfo as { release_dates?: { results: Parameters<typeof getMovieAudiences>[0] } }).release_dates?.results,
+    );
     if (movie.audience === 999 && audiences.length) movie.audience = Math.max.apply(null, audiences);
-    if (movieInfo.vote_count! > 0 && movieInfo.vote_average !== undefined) {
+    if ((movieInfo.vote_count ?? 0) > 0 && movieInfo.vote_average !== undefined) {
       movie.rating = movieInfo.vote_average;
-      movie.ratingTs = new Date().getTime();
+      movie.ratingTs = Date.now();
     }
     if (movieInfo.backdrop_path) {
       this.log(`[+] downloading movie backdrop w1280${movieInfo.backdrop_path}`);
@@ -287,11 +289,14 @@ export class TmdbClient {
         tvshow.countries.push(country);
       }
     }
-    const audiences = getTvshowAudiences((tvshowInfo as any).content_ratings?.results);
+    const audiences = getTvshowAudiences(
+      (tvshowInfo as { content_ratings?: { results: Parameters<typeof getTvshowAudiences>[0] } }).content_ratings
+        ?.results,
+    );
     if (tvshow.audience === 999 && audiences.length) tvshow.audience = Math.min(...audiences);
-    if (tvshowInfo.vote_count! > 0 && tvshowInfo.vote_average !== undefined) {
+    if ((tvshowInfo.vote_count ?? 0) > 0 && tvshowInfo.vote_average !== undefined) {
       tvshow.rating = tvshowInfo.vote_average;
-      tvshow.ratingTs = new Date().getTime();
+      tvshow.ratingTs = Date.now();
     }
     if (tvshowInfo.backdrop_path) {
       this.log(`[+] downloading tvshow backdrop w1280${tvshowInfo.backdrop_path}`);
@@ -461,7 +466,7 @@ export class TmdbClient {
     }
   }
 
-  public async addCollectionEpisode(tvshow: DbTvshow, episode: Episode): Promise<void> {
+  public async addCollectionEpisode(_tvshow: DbTvshow, episode: Episode): Promise<void> {
     const data: ExtractedMovieInfos = extractMovieTitle(episode.filename);
     try {
       const response = await this.movieDb.searchMovie({

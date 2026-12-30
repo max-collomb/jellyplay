@@ -33,7 +33,7 @@ test('API locale', async (t) => {
   const catalog = Object.create(Catalog.prototype);
   catalog.tables = { users: { find: () => [{ name: 'u' }] } };
   await startHttp(root, catalog, false);
-  const headers = { authorization: 'Basic ' + Buffer.from('u:test').toString('base64') };
+  const headers = { authorization: `Basic ${Buffer.from('u:test').toString('base64')}` };
   assert.equal((await server.inject('/frontend/index.html')).statusCode, 401);
   assert.equal((await server.inject({ url: '/images/a.png', headers, remoteAddress: '203.0.113.1' })).statusCode, 403);
   for (const url of ['/frontend/index.html', '/images/a.png', '/favicon.ico'])
@@ -47,6 +47,7 @@ test('API locale', async (t) => {
   let received;
   catalog.seedbox = new Seedbox({ ruTorrentURL: 'http://localhost', user: 'u', password: 'test' });
   t.mock.method(global, 'fetch', async (url, options) => {
+    assert.equal(new URL(url).pathname, '/php/addtorrent.php');
     received = await options.body.get('torrent_file').text();
     return new Response(null, { status: 204 });
   });

@@ -1,13 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import util from 'node:util';
 import fastifyBasicAuth from '@fastify/basic-auth';
 import fastifyMultipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
-
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyFavicon from 'fastify-favicon';
-import fs from 'fs';
 import geoip from 'geoip-lite';
-import path from 'path';
-import util from 'util';
 
 import type { Catalog } from './catalog.js';
 
@@ -48,7 +47,7 @@ export const startHttp = async (rootPath: string, catalog: Catalog, listen = tru
           return; // Allow the request to continue
         }
         const geo = geoip.lookup(ip); // Look up geography information for the IP
-        if (!geo || geo.country !== 'FR') {
+        if (geo?.country !== 'FR') {
           // If geo lookup failed or country doesn't match allowed country, reject the request
           reply.code(403).send({ error: 'Access denied', message: 'Access denied' });
         }
@@ -88,9 +87,9 @@ export const startHttp = async (rootPath: string, catalog: Catalog, listen = tru
     // Register multipart content parser with options to accept torrent files
     await server.register(fastifyMultipart, { limits: { fileSize: 50 * 1024 * 1024 /* 50MB limit */ } });
 
-    server.get('/files/:type/*', async (request: FastifyRequest, reply: FastifyReply) => {
-      const { type } = request.params as any;
-      const filename: string = (request.params as any)['*'];
+    server.get<{ Params: { type: string; '*': string } }>('/files/:type/*', async (request, reply) => {
+      const { type } = request.params;
+      const filename: string = request.params['*'];
       // Input validation
       if (typeof type !== 'string' || (type !== 'movie' && type !== 'tvshow')) {
         console.error(`Invalid type parameter received: ${type}`);
@@ -166,8 +165,8 @@ export const startHttp = async (rootPath: string, catalog: Catalog, listen = tru
 
         // Send the stream
         return reply.send(stream);
-      } catch (err: any) {
-        if (err.code === 'ENOENT') {
+      } catch (err) {
+        if (err instanceof Error && 'code' in err && err.code === 'ENOENT') {
           reply.code(404);
           return reply.send({ error: 'File not found' });
         }

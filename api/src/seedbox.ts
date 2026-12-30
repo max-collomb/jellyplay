@@ -1,6 +1,6 @@
+import path from 'node:path';
 import { Client } from 'basic-ftp';
 import type { Collection } from 'lokijs';
-import path from 'path';
 import type { DbDownload, Quota, SeedboxFilter, SeedboxTorrent } from './types.js';
 
 export type SeedboxOptions = {
@@ -167,7 +167,7 @@ export class Seedbox {
     if (!response.ok) {
       throw new Error('Error getting torrent list');
     }
-    const list: any = await response.json();
+    const list = (await response.json()) as { t: Record<string, string[]> };
     const torrents: SeedboxTorrent[] = [];
     for (const key of Object.keys(list.t)) {
       torrents.push({
@@ -195,7 +195,7 @@ export class Seedbox {
     if (!response.ok) {
       throw new Error('Error getting seedbox rss filters');
     }
-    const list: any = await response.json();
+    const list = (await response.json()) as SeedboxFilter[];
     const filters: SeedboxFilter[] = [];
     for (const f of list) {
       filters.push({

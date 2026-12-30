@@ -1,4 +1,6 @@
-export const getMovieAudiences = (releaseDates: any): number[] => {
+export const getMovieAudiences = (
+  releaseDates?: { iso_3166_1: string; release_dates: { certification: string }[] }[],
+): number[] => {
   const audiences: number[] = [];
   if (releaseDates) {
     for (const country of releaseDates) {
@@ -54,7 +56,7 @@ export const getMovieAudiences = (releaseDates: any): number[] => {
   return audiences;
 };
 
-export const getTvshowAudiences = (releaseDates: any): number[] => {
+export const getTvshowAudiences = (releaseDates?: { iso_3166_1: string; rating: string }[]): number[] => {
   const audiences: number[] = [];
   if (releaseDates) {
     for (const country of releaseDates) {

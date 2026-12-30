@@ -1,5 +1,6 @@
 import type { ParsedMovie, ParsedShow } from '@ctrl/video-filename-parser';
 import type { Collection } from 'lokijs';
+import type { MediaInfoResult } from 'mediainfo.js';
 import type { MediaType, SeenStatus } from './enums.js';
 
 export type { ParsedMovie, ParsedShow } from '@ctrl/video-filename-parser';
@@ -111,7 +112,7 @@ export type FileInfo = {
   subtitles: string[];
   duration: number;
   filesize: number;
-  rawData?: any;
+  rawData?: MediaInfoResult;
 };
 
 export type UserEpisodeStatus = {
@@ -195,7 +196,7 @@ export type ParsedFilenameResponse = {
   fileInfo?: FileInfo;
   asMovie?: ParsedMovie;
   asTvshow?: ParsedShow;
-  mediaInfo?: any;
+  mediaInfo?: MediaInfoResult;
   existingTvshows: { [key: string]: string };
 };
 

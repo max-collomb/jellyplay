@@ -14,19 +14,21 @@ V2.0
 [x] Fusionner les dépôts `jellyplay` et `jellyplay-client`
 [x] Ne plus intégrer les exécutables mpv manuellement
 [x] Corriger erreurs de lint dans `api`
-[ ] Faire fonctionner `browser://` hors Electron
+[x] Faire fonctionner `browser://` hors Electron
 [ ] [api] Modernisation des dépendances (bump dernières versions)
 [ ] [frontend] Modernisation des dépendances (bump dernière version)
+[ ] [client-electron] Modernisation des dépendances (bump dernière version)
 [ ] Nouveau dossier `shared` avec les contracts / codes communs à `api` et `frontend`
+[ ] Suppression YGG
 [ ] [frontend] Meilleur gestion du scroll au retour arrière (utilisation )
 [ ] [frontend] navigation avec les flèches du clavier + entrée + back
 [ ] [frontend] améliorer l'affichage sur mobile
 [ ] Envoyer un signal WOL au nas (si réseau local)
-[ ] Suppression YGG
-[ ] Intégration Seerr / Sonarr / Radarr à étudier
 [ ] Afficher plus de détails sur un épisode de série (invités ?)
 [ ] Rechargement auto des métadonnées d'un film / d'une série si plus vielles que 30j ou date inexistante
+[ ] Identification et import automatique après téléchargement d'un film / épisode
 [ ] Modernisation visuelle
+[ ] Intégration Seerr / Sonarr / Radarr à étudier
 
 [ ] Navigation hors ligne avec cache du catalogue côté client OU mode dégradé intégré au client Electron
 [ ] "Copier en local" un film / une saison et "Copier et lire" (option)
