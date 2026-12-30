@@ -1,10 +1,10 @@
+import { MediaType } from '@jellyplay/shared/enums';
+import type { DbWish } from '@jellyplay/shared/models/wish';
 import type { CreditsResponse, Crew } from 'moviedb-promise/dist/request-types';
 import React from 'react';
 import Spinner from 'react-bootstrap/Spinner';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
-import { MediaType } from '../../api/src/enums';
-import type { DbWish } from '../../api/src/types';
 import { ctx } from './common';
 import Rating from './rating';
 import TmdbCasting from './tmdb-casting';

@@ -1,8 +1,9 @@
+import type { DbCredit } from '@jellyplay/shared/models/credit';
+import type { DbMovie } from '@jellyplay/shared/models/movie';
+import type { DbTvshow } from '@jellyplay/shared/models/tvshow';
 import uFuzzy from '@leeoniya/ufuzzy';
 import type { MovieResult, PersonResult, TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
-
-import type { DbCredit, DbMovie, DbTvshow } from '../../api/src/types';
 import { ctx } from './common';
 import Rating from './rating';
 import { tmdbClient } from './tmdb-client';

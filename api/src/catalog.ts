@@ -1,29 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { filenameParse } from '@ctrl/video-filename-parser';
+import type { HomeLists } from '@jellyplay/shared/contracts/catalog';
+import type { ConfigResponse } from '@jellyplay/shared/contracts/config';
+import type { ParsedFilenameResponse } from '@jellyplay/shared/contracts/download';
+import { type MediaType, SeenStatus } from '@jellyplay/shared/enums';
+import type { DbCredit } from '@jellyplay/shared/models/credit';
+import type { AutoId } from '@jellyplay/shared/models/download';
+import type { FileInfo } from '@jellyplay/shared/models/media';
+import type { DbMovie, UserMovieStatus } from '@jellyplay/shared/models/movie';
+import type { DbTvshow, Episode, UserEpisodeStatus, UserTvshowStatus } from '@jellyplay/shared/models/tvshow';
+import type { UserWish } from '@jellyplay/shared/models/wish';
+import { selectCurrentEpisode } from '@jellyplay/shared/services/episode';
 import { checkDiskSpace } from 'check-disk-space';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import Loki from 'lokijs';
-import { type MediaType, SeenStatus } from './enums.js';
 import type { Seedbox } from './seedbox.js';
 import { extractMovieTitle, mediaInfo, TmdbClient } from './tmdb.js';
-import type {
-  AutoId,
-  DataTables,
-  DbCredit,
-  DbMovie,
-  DbTvshow,
-  DbUser,
-  Episode,
-  FileInfo,
-  HomeLists,
-  ParsedFilenameResponse,
-  ParsedShow,
-  UserEpisodeStatus,
-  UserMovieStatus,
-  UserTvshowStatus,
-  UserWish,
-} from './types.js';
+import type { DataTables, ParsedShow } from './types.js';
 
 const { LokiFsAdapter } = Loki;
 
@@ -112,33 +106,6 @@ type ImportTvshowDownloadMessage = {
 const videoExts = ['.avi', '.mkv', '.mp4', '.mpg', '.mpeg', '.wmv'];
 
 const pathExists = async (target: string) => !!(await fs.promises.stat(target).catch(() => false));
-
-// frontend/src/common.tsx
-function getEpisodeUserStatus(episode: Episode, user: DbUser): UserEpisodeStatus | null {
-  for (const userStatus of episode.userStatus) {
-    if (userStatus.userName === user.name) {
-      return userStatus;
-    }
-  }
-  return null;
-}
-
-// frontend/src/common.tsx
-function selectCurrentEpisode(tvshow: DbTvshow, user: DbUser): Episode | undefined {
-  return tvshow.episodes
-    .slice(0)
-    .filter((e) => {
-      const us: UserEpisodeStatus | null = getEpisodeUserStatus(e, user);
-      return !us || (us && us.seenTs.length === 0 && us.currentStatus !== SeenStatus.seen);
-    })
-    .sort((a, b) => {
-      if (a.seasonNumber === b.seasonNumber) {
-        return (a.episodeNumbers[0] || 0) - (b.episodeNumbers[0] || 0);
-      }
-      return (a.seasonNumber === -1 ? 999 : a.seasonNumber) - (b.seasonNumber === -1 ? 999 : b.seasonNumber);
-    })
-    .shift();
-}
 
 export class Catalog {
   moviesPath: string;
@@ -708,7 +675,7 @@ export class Catalog {
         seedboxPassword: '',
         seedboxPath: '',
       },
-    });
+    } satisfies ConfigResponse & { config: Record<string, unknown> });
   }
 
   public async getLastUpdate(_request: FastifyRequest, reply: FastifyReply) {
@@ -801,7 +768,7 @@ export class Catalog {
               userStatus = us;
             }
           }
-          const currentEpisode: Episode | undefined = selectCurrentEpisode(tvshow, user);
+          const currentEpisode: Episode | undefined = selectCurrentEpisode(tvshow, user, { includeRewatches: false });
           if (
             inProgressCount > 0 ||
             (seenCount > 0 && notSeenCount > 0 && (currentEpisode?.episodeNumbers[0] || 0) > 1)

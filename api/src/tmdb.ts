@@ -2,11 +2,15 @@ import { createWriteStream, existsSync, promises as fsPromises, statSync } from 
 import * as https from 'node:https';
 import path from 'node:path';
 import { filenameParse, type ParsedShow } from '@ctrl/video-filename-parser';
+import type { DbCredit } from '@jellyplay/shared/models/credit';
+import type { FileInfo } from '@jellyplay/shared/models/media';
+import type { DbMovie } from '@jellyplay/shared/models/movie';
+import type { DbTvshow, Episode, Season } from '@jellyplay/shared/models/tvshow';
+import { getMovieAudiences, getTvshowAudiences } from '@jellyplay/shared/services/audience';
 import type { MediaInfo, MediaInfoResult, ReadChunkFunc } from 'mediainfo.js';
 import MediaInfoFactory from 'mediainfo.js';
 import { MovieDb } from 'moviedb-promise';
-import { getMovieAudiences, getTvshowAudiences } from './audience.js';
-import type { DbCredit, DbMovie, DbTvshow, Episode, ExtractedMovieInfos, FileInfo, Season } from './types.js';
+import type { ExtractedMovieInfos } from './types.js';
 
 // https://github.com/grantholle/moviedb-promise pour l'api TMDB
 

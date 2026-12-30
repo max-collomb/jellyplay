@@ -1,10 +1,11 @@
+import { SeenStatus } from '@jellyplay/shared/enums';
+import type { DbCredit } from '@jellyplay/shared/models/credit';
+import type { DbMovie, UserMovieStatus } from '@jellyplay/shared/models/movie';
 import React from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
 import Spinner from 'react-bootstrap/Spinner';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
-import { SeenStatus } from '../../api/src/enums';
-import type { DbCredit, DbMovie, UserMovieStatus } from '../../api/src/types';
 import Casting from './casting';
 import {
   ctx,

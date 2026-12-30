@@ -1,5 +1,6 @@
+import type { DbDownload, Quotas, SeedboxFilter, SeedboxTorrent } from '@jellyplay/shared/models/download';
+import { getMovieAudiences, getTvshowAudiences } from '@jellyplay/shared/services/audience';
 import React from 'react';
-
 import Button from 'react-bootstrap/Button';
 import ButtonGroup from 'react-bootstrap/ButtonGroup';
 import Card from 'react-bootstrap/Card';
@@ -10,8 +11,6 @@ import ProgressBar from 'react-bootstrap/ProgressBar';
 import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
 import Stack from 'react-bootstrap/Stack';
-import { getMovieAudiences, getTvshowAudiences } from '../../api/src/audience';
-import type { DbDownload, Quotas, SeedboxFilter, SeedboxTorrent } from '../../api/src/types';
 
 import { ctx, parseFilename, renderFileSize, renderRelativeTimeString, searchCandidates } from './common';
 import ImportDownloadForm from './import-download-form';

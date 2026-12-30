@@ -1,3 +1,4 @@
+import type { DbTvshow } from '@jellyplay/shared/models/tvshow';
 import type { TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
 import Button from 'react-bootstrap/Button';
@@ -6,8 +7,6 @@ import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
 import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
-
-import type { DbTvshow } from '../../api/src/types';
 
 import { ctx } from './common';
 

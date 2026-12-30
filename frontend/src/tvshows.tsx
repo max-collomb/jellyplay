@@ -1,8 +1,7 @@
+import type { DbTvshow } from '@jellyplay/shared/models/tvshow';
 import React from 'react';
-import { OrderBy } from '../../api/src/enums';
-import type { DbTvshow } from '../../api/src/types';
-
 import { ctx } from './common';
+import { OrderBy } from './order-by';
 import TvshowCard from './tvshow-card';
 
 type TvShowsProps = {

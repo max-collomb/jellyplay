@@ -1,6 +1,6 @@
+import { SeenStatus } from '@jellyplay/shared/enums';
+import type { DbTvshow, Episode, UserEpisodeStatus, UserTvshowStatus } from '@jellyplay/shared/models/tvshow';
 import React from 'react';
-import { SeenStatus } from '../../api/src/enums';
-import type { DbTvshow, Episode, UserEpisodeStatus, UserTvshowStatus } from '../../api/src/types';
 
 import {
   ctx,

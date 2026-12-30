@@ -29,7 +29,13 @@ test('API locale', async (t) => {
   for (const path of ['frontend/dist', 'api/dist', 'api/db/images']) await mkdir(join(dir, path), { recursive: true });
   for (const path of ['frontend/dist/index.html', 'api/dist/favicon.ico', 'api/db/images/a.png', 'api/movie.mp4'])
     await writeFile(join(dir, path), 'abcdef');
-  global.config = { auth: 'test', moviesLocalPath: root };
+  global.config = {
+    auth: 'test',
+    moviesLocalPath: root,
+    seedboxPassword: 'private',
+    tmdbApiKey: 'key',
+    youtubeApiKey: 'yt',
+  };
   const catalog = Object.create(Catalog.prototype);
   catalog.tables = { users: { find: () => [{ name: 'u' }] } };
   await startHttp(root, catalog, false);
@@ -38,6 +44,14 @@ test('API locale', async (t) => {
   assert.equal((await server.inject({ url: '/images/a.png', headers, remoteAddress: '203.0.113.1' })).statusCode, 403);
   for (const url of ['/frontend/index.html', '/images/a.png', '/favicon.ico'])
     assert.equal((await server.inject({ url, headers })).statusCode, 200);
+  const { userName, config } = (await server.inject({ url: '/catalog/config', headers })).json();
+  assert.equal(userName, 'u');
+  assert.equal(config.tmdbApiKey, 'key');
+  assert.equal(config.youtubeApiKey, 'yt');
+  assert.equal(config.auth, '');
+  assert.equal(config.seedboxPassword, '');
+  assert.equal(config.moviesLocalPath, '');
+  assert.equal(config.seedboxPath, '');
   const partial = await server.inject({ url: '/files/movie/movie.mp4', headers: { ...headers, range: 'bytes=1-3' } });
   assert.equal(partial.statusCode, 206);
   assert.equal(partial.body, 'bcd');

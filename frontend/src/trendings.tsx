@@ -1,10 +1,11 @@
+import { MediaType } from '@jellyplay/shared/enums';
+import type { DbUser } from '@jellyplay/shared/models/user';
+import type { DbWish, UserWish } from '@jellyplay/shared/models/wish';
 import type { MovieResult, TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
 import Button from 'react-bootstrap/Button';
 import ButtonGroup from 'react-bootstrap/ButtonGroup';
 import Card from 'react-bootstrap/Card';
-import { MediaType } from '../../api/src/enums';
-import type { DbUser, DbWish, UserWish } from '../../api/src/types';
 
 import { ctx } from './common';
 import Rating from './rating';

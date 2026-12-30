@@ -1,7 +1,7 @@
 import path from 'node:path';
+import type { DbDownload, Quota, SeedboxFilter, SeedboxTorrent } from '@jellyplay/shared/models/download';
 import { Client } from 'basic-ftp';
 import type { Collection } from 'lokijs';
-import type { DbDownload, Quota, SeedboxFilter, SeedboxTorrent } from './types.js';
 
 export type SeedboxOptions = {
   ruTorrentURL: string;

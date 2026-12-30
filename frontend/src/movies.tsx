@@ -1,9 +1,8 @@
+import type { DbMovie } from '@jellyplay/shared/models/movie';
 import React from 'react';
-import { OrderBy } from '../../api/src/enums';
-import type { DbMovie } from '../../api/src/types';
-
 import { ctx } from './common';
 import MovieCard from './movie-card';
+import { OrderBy } from './order-by';
 
 type MoviesProps = {
   orderBy: OrderBy;

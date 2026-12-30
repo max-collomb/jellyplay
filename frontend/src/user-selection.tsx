@@ -1,6 +1,5 @@
+import type { DbUser } from '@jellyplay/shared/models/user';
 import React from 'react';
-
-import type { DbUser } from '../../api/src/types';
 
 type UserSelectionProps = {
   users: DbUser[];

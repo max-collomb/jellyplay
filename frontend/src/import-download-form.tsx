@@ -1,3 +1,7 @@
+import type { DbDownload } from '@jellyplay/shared/models/download';
+import type { FileInfo } from '@jellyplay/shared/models/media';
+import type { DbMovie } from '@jellyplay/shared/models/movie';
+import type { DbTvshow } from '@jellyplay/shared/models/tvshow';
 import type { MovieResult, TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
 import Button from 'react-bootstrap/Button';
@@ -6,8 +10,6 @@ import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
 import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
-
-import type { DbDownload, DbMovie, DbTvshow, FileInfo } from '../../api/src/types';
 
 import { ctx, generateFilename, generateFoldername, parseFilename, searchCandidates } from './common';
 

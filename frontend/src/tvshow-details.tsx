@@ -1,3 +1,5 @@
+import { SeenStatus } from '@jellyplay/shared/enums';
+import type { DbTvshow, Episode, Season, UserEpisodeStatus, UserTvshowStatus } from '@jellyplay/shared/models/tvshow';
 import React from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
 import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
@@ -5,8 +7,6 @@ import Spinner from 'react-bootstrap/Spinner';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
 import Tooltip from 'react-bootstrap/Tooltip';
-import { SeenStatus } from '../../api/src/enums';
-import type { DbTvshow, Episode, Season, UserEpisodeStatus, UserTvshowStatus } from '../../api/src/types';
 import Casting from './casting';
 import {
   ctx,

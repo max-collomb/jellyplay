@@ -1,5 +1,6 @@
+import type { DbDownload } from '@jellyplay/shared/models/download';
+import type { DbUser } from '@jellyplay/shared/models/user';
 import React from 'react';
-
 import Badge from 'react-bootstrap/Badge';
 import Button from 'react-bootstrap/Button';
 import ButtonGroup from 'react-bootstrap/ButtonGroup';
@@ -12,14 +13,12 @@ import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
 import Offcanvas from 'react-bootstrap/Offcanvas';
 import Spinner from 'react-bootstrap/Spinner';
-import { OrderBy } from '../../api/src/enums';
-import type { DbDownload, DbUser } from '../../api/src/types';
-
 import { ctx, initContext } from './common';
 import Downloads from './downloads';
 import Home from './home';
 import MovieDetails from './movie-details';
 import Movies from './movies';
+import { OrderBy } from './order-by';
 import type { MatchedRoute } from './router';
 import SearchResults from './search-results';
 import TmdbMovieDetails from './tmdb-movie-details';

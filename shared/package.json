@@ -1,0 +1,23 @@
+{
+  "name": "@jellyplay/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "check": "biome check src test",
+    "test": "npm run build && node --test"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "@biomejs/biome": "2.6.12"
+  }
+}

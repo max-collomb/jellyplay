@@ -1,21 +1,16 @@
+import type { PublicConfig } from '@jellyplay/shared/contracts/config';
+import type { ParsedFilenameResponse } from '@jellyplay/shared/contracts/download';
+import type { DbDownload } from '@jellyplay/shared/models/download';
+import type { AudioInfo, FileInfo, VideoInfo } from '@jellyplay/shared/models/media';
+import type { DbMovie, UserMovieStatus } from '@jellyplay/shared/models/movie';
+import type { DbTvshow, Episode, UserEpisodeStatus, UserTvshowStatus } from '@jellyplay/shared/models/tvshow';
+import type { DbUser } from '@jellyplay/shared/models/user';
+import {
+  getEpisodeUserStatus as findStatus,
+  selectCurrentEpisode as selectEpisode,
+} from '@jellyplay/shared/services/episode';
 import type { MovieResult, TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
-import { SeenStatus } from '../../api/src/enums';
-import type {
-  AudioInfo,
-  Config,
-  DbDownload,
-  DbMovie,
-  DbTvshow,
-  DbUser,
-  Episode,
-  FileInfo,
-  ParsedFilenameResponse,
-  UserEpisodeStatus,
-  UserMovieStatus,
-  UserTvshowStatus,
-  VideoInfo,
-} from '../../api/src/types';
 
 import { type ApiClient, apiClient } from './api-client';
 import { type EventBus, eventBus } from './event-bus';
@@ -24,7 +19,7 @@ import { type TmdbClient, tmdbClient } from './tmdb-client';
 import { type YoutubeClient, youtubeClient } from './youtube-client';
 
 export type Context = {
-  config: Config;
+  config: PublicConfig;
   user?: DbUser;
   eventBus: EventBus;
   router: Router;
@@ -36,17 +31,8 @@ export type Context = {
 
 export const ctx: Context = {
   config: {
-    auth: '',
-    moviesLocalPath: '',
-    tvshowsLocalPath: '',
-    tmpPath: '',
     tmdbApiKey: '',
     youtubeApiKey: '',
-    ruTorrentURL: '',
-    seedboxHost: '',
-    seedboxPort: 0,
-    seedboxUser: '',
-    seedboxPassword: '',
     seedboxPath: '',
   },
   user: undefined,
@@ -58,7 +44,7 @@ export const ctx: Context = {
   hasHover: !!window.matchMedia('(hover: hover)').matches,
 };
 
-export function initContext(config: Config): Context {
+export function initContext(config: PublicConfig): Context {
   ctx.config = config;
   ctx.tmdbClient.init(config.tmdbApiKey, 'fr-FR');
   ctx.youtubeClient.init(config.youtubeApiKey);
@@ -246,12 +232,7 @@ export function getTvshowUserStatus(tvshow: DbTvshow, user?: DbUser): UserTvshow
 }
 
 export function getEpisodeUserStatus(episode: Episode, user?: DbUser): UserEpisodeStatus | null {
-  for (const userStatus of episode.userStatus) {
-    if (userStatus.userName === (user || ctx.user)?.name) {
-      return userStatus;
-    }
-  }
-  return null;
+  return findStatus(episode, user ?? ctx.user);
 }
 
 export function getEpisodePosition(episode: Episode): number {
@@ -269,21 +250,7 @@ export function getEpisodeProgress(episode: Episode): React.JSX.Element | null {
 }
 
 export function selectCurrentEpisode(tvshow: DbTvshow): Episode | undefined {
-  return tvshow.episodes
-    .slice(0)
-    .filter((e) => {
-      const us: UserEpisodeStatus | null = getEpisodeUserStatus(e);
-      return (
-        !us ||
-        (us &&
-          ((us.seenTs.length === 0 && us.currentStatus !== SeenStatus.seen) || us.currentStatus === SeenStatus.toSee))
-      );
-    })
-    .sort((a, b) => {
-      if (a.seasonNumber === b.seasonNumber) return (a.episodeNumbers[0] || 0) - (b.episodeNumbers[0] || 0);
-      return (a.seasonNumber === -1 ? 999 : a.seasonNumber) - (b.seasonNumber === -1 ? 999 : b.seasonNumber);
-    })
-    .shift();
+  return selectEpisode(tvshow, ctx.user, { includeRewatches: true });
 }
 
 export function selectCurrentSeason(tvshow: DbTvshow): number {

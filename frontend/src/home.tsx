@@ -1,6 +1,8 @@
-import React from 'react';
+import type { HomeLists } from '@jellyplay/shared/contracts/catalog';
 
-import type { DbMovie, DbTvshow, HomeLists } from '../../api/src/types';
+import type { DbMovie } from '@jellyplay/shared/models/movie';
+import type { DbTvshow } from '@jellyplay/shared/models/tvshow';
+import React from 'react';
 import { ctx } from './common';
 import MovieCard from './movie-card';
 import TvshowCard from './tvshow-card';

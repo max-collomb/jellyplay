@@ -13,7 +13,11 @@
     "lint": "biome lint src vite.config.ts",
     "lint:fix": "biome lint --write src vite.config.ts",
     "format": "biome format --write src vite.config.ts",
-    "check": "biome check src vite.config.ts"
+    "check": "biome check src vite.config.ts",
+    "prebuild": "tsc -p ../shared",
+    "pretypecheck": "tsc -p ../shared",
+    "predev": "tsc -p ../shared",
+    "prewatch": "tsc -p ../shared"
   },
   "dependencies": {
     "@leeoniya/ufuzzy": "^1.0.19",
@@ -22,7 +26,8 @@
     "react": "^19.3.1",
     "react-bootstrap": "^2.10.10",
     "react-circular-progressbar": "^2.2.0",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "@jellyplay/shared": "file:../shared"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

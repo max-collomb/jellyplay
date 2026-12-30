@@ -1,6 +1,5 @@
+import type { Cast, DbCredit } from '@jellyplay/shared/models/credit';
 import React from 'react';
-
-import type { Cast, DbCredit } from '../../api/src/types';
 import { ctx } from './common';
 
 type CastingProps = { cast: Cast[] };

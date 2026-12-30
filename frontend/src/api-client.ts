@@ -1,24 +1,13 @@
-import { MediaType, type SeenStatus } from '../../api/src/enums';
-import type {
-  AutoId,
-  Config,
-  DbCredit,
-  DbDownload,
-  DbMovie,
-  DbTvshow,
-  DbUser,
-  DbWish,
-  Episode,
-  HomeLists,
-  ParsedFilenameResponse,
-  Quotas,
-  ScanStatus,
-  SeedboxFilter,
-  SeedboxTorrent,
-  UserEpisodeStatus,
-  UserMovieStatus,
-  UserTvshowStatus,
-} from '../../api/src/types';
+import type { HomeLists, ScanStatus } from '@jellyplay/shared/contracts/catalog';
+import type { ConfigResponse } from '@jellyplay/shared/contracts/config';
+import type { ParsedFilenameResponse } from '@jellyplay/shared/contracts/download';
+import { MediaType, type SeenStatus } from '@jellyplay/shared/enums';
+import type { DbCredit } from '@jellyplay/shared/models/credit';
+import type { AutoId, DbDownload, Quotas, SeedboxFilter, SeedboxTorrent } from '@jellyplay/shared/models/download';
+import type { DbMovie, UserMovieStatus } from '@jellyplay/shared/models/movie';
+import type { DbTvshow, Episode, UserEpisodeStatus, UserTvshowStatus } from '@jellyplay/shared/models/tvshow';
+import type { DbUser } from '@jellyplay/shared/models/user';
+import type { DbWish } from '@jellyplay/shared/models/wish';
 import { eventBus } from './event-bus';
 
 const cache = {
@@ -74,7 +63,7 @@ export class ApiClient {
     }
   }
 
-  async getConfig(): Promise<{ config: Config; userName: string }> {
+  async getConfig(): Promise<ConfigResponse> {
     return new Promise((resolve) => {
       if (cache.config) {
         resolve(cache.config);

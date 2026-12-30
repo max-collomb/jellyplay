@@ -1,6 +1,6 @@
+import { SeenStatus } from '@jellyplay/shared/enums';
+import type { DbMovie, UserMovieStatus } from '@jellyplay/shared/models/movie';
 import React from 'react';
-import { SeenStatus } from '../../api/src/enums';
-import type { DbMovie, UserMovieStatus } from '../../api/src/types';
 import { ctx, getMovieDuration, getMovieLanguage, getMovieProgress, getUserMovieStatus, playMovie } from './common';
 import Rating from './rating';
 
