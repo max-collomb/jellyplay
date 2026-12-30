@@ -40,6 +40,6 @@
     "@types/geoip-lite": "1.4.4",
     "@types/lokijs": "1.5.14",
     "@types/node": "26.6.12",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   }
 }
