@@ -43,10 +43,10 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
         }
         const geo = geoip.lookup(ip); // Look up geography information for the IP
         if (!geo || geo.country !== 'FR') { // If geo lookup failed or country doesn't match allowed country, reject the request
-          return reply.code(403).send({ error: 'Access denied', message: 'Access denied' });
+          reply.code(403).send({ error: 'Access denied', message: 'Access denied' });
         }
       });
-      //server.addHook('onRequest', server.basicAuth);
+      server.addHook('onRequest', server.basicAuth);
     });
 
     // route /frontend => ressources statiques
@@ -65,7 +65,7 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
 
     // route /jellyplay-client => ressources statiques
     // await server.register(fastifyStatic, {
-    //   root: process.platform == 'win32' ? 'X:\\media\\jellyplay-client' : '/volume1/share/media/jellyplay-client',
+    //   root: process.platform === 'win32' ? 'X:\\media\\jellyplay-client' : '/volume1/share/media/jellyplay-client',
     //   prefix: '/jellyplay-client',
     //   decorateReply: false,
     // });
@@ -95,7 +95,7 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
         console.error(`Invalid filename extension received: ${filename}`);
         return reply.status(400).send('Invalid');
       }
-      const basePath = type == 'movie' ? global.config.moviesLocalPath : global.config.tvshowsLocalPath;
+      const basePath = type === 'movie' ? global.config.moviesLocalPath : global.config.tvshowsLocalPath;
       const filePath = path.resolve(path.join(basePath, filename));
       if (!filePath.startsWith(basePath + path.sep)) {
         console.error(`Security Error: Resolved path "${filePath}" is outside of base path "${basePath}" (request filename : ${filename})`);
@@ -127,7 +127,8 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
         // console.log("range request : " + start + " - " + end);
 
         // Validate range
-        if (isNaN(start) || isNaN(end) || start < 0 || start >= fileSize || end >= fileSize || start > end) {
+        if (Number.isNaN(start) || Number.isNaN(end) || start < 0
+          || start >= fileSize || end >= fileSize || start > end) {
           // Return 416 Range Not Satisfiable
           reply.code(416);
           reply.header('Content-Range', `bytes */${fileSize}`);

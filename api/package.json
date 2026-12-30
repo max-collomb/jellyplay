@@ -16,7 +16,6 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@ctrl/video-filename-parser": "^4.8.0",
     "@types/geoip-lite": "^1.4.4",
     "@types/lokijs": "^1.5.7",
     "@types/node-cron": "^3.0.7",
@@ -24,9 +23,8 @@
     "@typescript-eslint/parser": "^5.23.0",
     "eslint": "^8.15.0",
     "eslint-config-airbnb-base": "^15.0.0",
+    "eslint-import-resolver-typescript": "^3.10.1",
     "eslint-plugin-import": "^2.26.0",
-    "lokijs": "^1.5.12",
-    "moviedb-promise": "^4.0.7",
     "typescript": "^5.8.3"
   },
   "dependencies": {
@@ -44,6 +42,9 @@
     "mediainfo.js": "^0.1.9",
     "node-cron": "^3.0.2",
     "pm2": "^5.2.0",
-    "undici": "^5.22.1"
+    "undici": "^5.22.1",
+    "lokijs": "^1.5.12",
+    "moviedb-promise": "^4.0.7",
+    "@ctrl/video-filename-parser": "^4.8.0"
   }
 }

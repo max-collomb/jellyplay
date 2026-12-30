@@ -11,6 +11,8 @@ import { Seedbox } from './seedbox';
 const rootPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 declare global {
+  // TypeScript requires var for a globalThis declaration.
+  // eslint-disable-next-line no-var, vars-on-top
   var config: Config;
 }
 

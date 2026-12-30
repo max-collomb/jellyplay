@@ -1,3 +1,4 @@
+import type { Collection } from 'lokijs';
 import FTP from 'basic-ftp';
 import path from 'path';
 import { Blob } from 'buffer';
@@ -19,7 +20,6 @@ export type SeedboxOptions = {
 export function now(): string {
   const d = new Date();
   const z = (n: string | number) => (`0${n}`).slice(-2);
-  const zz = (n: string | number) => (`00${n}`).slice(-3);
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
 }
 
@@ -35,20 +35,19 @@ export class Seedbox {
     this.downloading = false;
   }
 
-  async listRecursive(client: FTP.Client, path: string): Promise<DbDownload[]> {
+  async listRecursive(client: FTP.Client, folder: string): Promise<DbDownload[]> {
     const list = await client.list();
     const result: DbDownload[] = [];
-    for (const f in list) {
-      const fileInfo = list[f];
-      if (fileInfo.type == 1) { // file
+    for (const fileInfo of list) {
+      if (fileInfo.type === 1) { // file
         if (fileInfo.size > this.MIN_FILE_SIZE && !fileInfo.name.endsWith('.!qB') && !fileInfo.name.endsWith('.part')) {
           result.push({
-            path: `${path}/${fileInfo.name}`, started: -1, finished: -1, progress: 0, size: fileInfo.size, imported: false, ignored: false,
+            path: `${folder}/${fileInfo.name}`, started: -1, finished: -1, progress: 0, size: fileInfo.size, imported: false, ignored: false,
           });
         }
-      } else if (fileInfo.type == 2) { // folder
+      } else if (fileInfo.type === 2) { // folder
         await client.cd(fileInfo.name);
-        result.push.apply(result, await this.listRecursive(client, `${path}/${fileInfo.name}`));
+        result.push(...await this.listRecursive(client, `${folder}/${fileInfo.name}`));
         await client.cd('..');
       }
     }
@@ -82,7 +81,7 @@ export class Seedbox {
           download.started = Date.now();
           console.log(`${now()} downloading ${download.path}`);
           ftpClient.trackProgress((infos) => {
-            download.progress = infos.bytes / download.size * 100;
+            download.progress = (infos.bytes / download.size) * 100;
             downloads.update(download);
             if (process.stdout.clearLine) {
               process.stdout.clearLine(0);
@@ -161,7 +160,7 @@ export class Seedbox {
     }
     const list: any = await response.json();
     const torrents: SeedboxTorrent[] = [];
-    for (const key in list.t) {
+    for (const key of Object.keys(list.t)) {
       torrents.push({
         hash: key,
         name: list.t[key][4],
