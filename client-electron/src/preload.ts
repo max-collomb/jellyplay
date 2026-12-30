@@ -16,14 +16,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   updateAndRestart: () => { ipcRenderer.invoke('update-and-restart'); },
 } as ElectronAPI);
 
-// Expose _mpvSchemeSupported au processus de rendu
-contextBridge.exposeInMainWorld('_mpvSchemeSupported', true);
+// Expose _customSchemesSupported au processus de rendu
+contextBridge.exposeInMainWorld('_customSchemesSupported', true);
 
 // Déclarer le type global pour TypeScript
 declare global {
   interface Window {
     electronAPI: ElectronAPI;
-    _mpvSchemeSupported: boolean;
+    _customSchemesSupported: boolean;
     _setPosition: (position: number) => void;
   }
 }

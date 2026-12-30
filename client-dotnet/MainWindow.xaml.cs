@@ -270,7 +270,7 @@ namespace client
       }
       else
       {
-        webView.CoreWebView2.ExecuteScriptAsync($"window._mpvSchemeSupported = true;");
+        webView.CoreWebView2.ExecuteScriptAsync($"window._customSchemesSupported = true;");
       }
     }
   }

@@ -1,4 +1,4 @@
-[x] `window._mpvSchemeSupported = true;` à faire après chaque navigation dans MainFrame
+[x] `window._customSchemesSupported = true;` à faire après chaque navigation dans MainFrame
 [x] En cas d'erreur 401, ouvrir automatiquement la fenêtre d'authentification
 [x] Gestion des téléchargements de torrents
 [x] build : inclure mpv dans le package

@@ -2,7 +2,8 @@ import React from 'react';
 
 import Spinner from 'react-bootstrap/Spinner';
 
-import { ctx, playUrl } from './common';
+import BrowserLink from './browser-link';
+import { ctx } from './common';
 
 type YoutubeVideosProps = {
   search: string;
@@ -30,11 +31,6 @@ export default class YoutubeVideos extends React.Component<YoutubeVideosProps, Y
     if (prevProps.search !== search && search !== '') {
       this.search();
     }
-  }
-
-  handleClick(url: string, evt: React.MouseEvent): void {
-    evt.preventDefault();
-    playUrl(url);
   }
 
   async search() {
@@ -66,7 +62,7 @@ export default class YoutubeVideos extends React.Component<YoutubeVideosProps, Y
         <div className="d-flex flex-wrap mt-3">
           {
             videos.map((video) => (
-              <div key={video.url} className="media-card landscape" onClick={this.handleClick.bind(this, video.url)}>
+              <BrowserLink key={video.url} className="media-card landscape text-reset text-decoration-none" href={video.url}>
                 <span className="poster" style={{ backgroundImage: `url(${video.thumbnail})` }}>
                   <b>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" className="bi bi-play-circle-fill" viewBox="0 0 16 16">
@@ -78,7 +74,7 @@ export default class YoutubeVideos extends React.Component<YoutubeVideosProps, Y
                 <span className="infos d-flex justify-content-between">
                   <span className="year">{video.date}</span>
                 </span>
-              </div>
+              </BrowserLink>
             ))
           }
         </div>

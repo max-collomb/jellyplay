@@ -2,6 +2,8 @@ import React from 'react';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import 'react-circular-progressbar/dist/styles.css';
 
+import BrowserLink from './browser-link';
+
 type RatingProps = {
   value: number;
   type?: string;
@@ -28,7 +30,7 @@ export default class Rating extends React.PureComponent<RatingProps, {}> {
       />
     );
     if (tmdbid && type) {
-      content = <a href={`browser://https%3A%2F%2Fwww.themoviedb.org%2F${type}%2F${tmdbid}`}>{content}</a>;
+      content = <BrowserLink href={`https://www.themoviedb.org/${type}/${tmdbid}`}>{content}</BrowserLink>;
     }
     return <div className="rating d-inline-block" title={`Note spectateurs ${(value * 10).toFixed(0)}%`}>{content}</div>;
   }
