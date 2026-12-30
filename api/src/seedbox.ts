@@ -1,9 +1,7 @@
-import type { Collection } from 'lokijs';
 import { Client } from 'basic-ftp';
+import type { Collection } from 'lokijs';
 import path from 'path';
-import {
-  DbDownload, SeedboxTorrent, SeedboxFilter, Quota,
-} from './types.js';
+import type { DbDownload, Quota, SeedboxFilter, SeedboxTorrent } from './types.js';
 
 export type SeedboxOptions = {
   ruTorrentURL: string;
@@ -13,11 +11,11 @@ export type SeedboxOptions = {
   password: string;
   path: string;
   localPath: string;
-}
+};
 
 export function now(): string {
   const d = new Date();
-  const z = (n: string | number) => (`0${n}`).slice(-2);
+  const z = (n: string | number) => `0${n}`.slice(-2);
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
 }
 
@@ -37,15 +35,23 @@ export class Seedbox {
     const list = await client.list();
     const result: DbDownload[] = [];
     for (const fileInfo of list) {
-      if (fileInfo.type === 1) { // file
+      if (fileInfo.type === 1) {
+        // file
         if (fileInfo.size > this.MIN_FILE_SIZE && !fileInfo.name.endsWith('.!qB') && !fileInfo.name.endsWith('.part')) {
           result.push({
-            path: `${folder}/${fileInfo.name}`, started: -1, finished: -1, progress: 0, size: fileInfo.size, imported: false, ignored: false,
+            path: `${folder}/${fileInfo.name}`,
+            started: -1,
+            finished: -1,
+            progress: 0,
+            size: fileInfo.size,
+            imported: false,
+            ignored: false,
           });
         }
-      } else if (fileInfo.type === 2) { // folder
+      } else if (fileInfo.type === 2) {
+        // folder
         await client.cd(fileInfo.name);
-        result.push(...await this.listRecursive(client, `${folder}/${fileInfo.name}`));
+        result.push(...(await this.listRecursive(client, `${folder}/${fileInfo.name}`)));
         await client.cd('..');
       }
     }
@@ -60,11 +66,13 @@ export class Seedbox {
       const ftpClient = new Client();
       let fileList: DbDownload[] = [];
       try {
-        const {
-          host, user, password, port,
-        } = this.options;
+        const { host, user, password, port } = this.options;
         await ftpClient.access({
-          host, user, password, port, secure: false,
+          host,
+          user,
+          password,
+          port,
+          secure: false,
         });
         await ftpClient.cd(this.options.path);
         fileList = await this.listRecursive(ftpClient, this.options.path);
@@ -132,9 +140,12 @@ export class Seedbox {
     if (startPaused) {
       formData.append('torrents_start_stopped', '1'); // Add option to start torrents in stopped state if needed
     }
-    const response = await fetch(url.toString(), { // Send the request to ruTorrent
+    const response = await fetch(url.toString(), {
+      // Send the request to ruTorrent
       method: 'POST',
-      headers: { Authorization: `Basic ${Buffer.from(`${this.options.user}:${this.options.password}`).toString('base64')}` },
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${this.options.user}:${this.options.password}`).toString('base64')}`,
+      },
       body: formData,
     });
     if (!response.ok) {

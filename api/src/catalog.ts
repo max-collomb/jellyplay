@@ -1,18 +1,29 @@
-import path from 'path';
-import fs from 'fs';
-
-import { checkDiskSpace } from 'check-disk-space';
-import { FastifyRequest, FastifyReply } from 'fastify';
 import { filenameParse } from '@ctrl/video-filename-parser';
+import { checkDiskSpace } from 'check-disk-space';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import fs from 'fs';
 import Loki from 'lokijs';
-
-import {
-  AutoId, DbUser, DbMovie, DbTvshow, DbCredit, DataTables, Episode, HomeLists, UserEpisodeStatus,
-  UserMovieStatus, UserTvshowStatus, UserWish, ParsedFilenameResponse, ParsedShow, FileInfo,
+import path from 'path';
+import { type MediaType, SeenStatus } from './enums.js';
+import type { Seedbox } from './seedbox.js';
+import { extractMovieTitle, mediaInfo, TmdbClient } from './tmdb.js';
+import type {
+  AutoId,
+  DataTables,
+  DbCredit,
+  DbMovie,
+  DbTvshow,
+  DbUser,
+  Episode,
+  FileInfo,
+  HomeLists,
+  ParsedFilenameResponse,
+  ParsedShow,
+  UserEpisodeStatus,
+  UserMovieStatus,
+  UserTvshowStatus,
+  UserWish,
 } from './types.js';
-import { SeenStatus, MediaType } from './enums.js';
-import { TmdbClient, mediaInfo, extractMovieTitle } from './tmdb.js';
-import { Seedbox } from './seedbox.js';
 
 const { LokiFsAdapter } = Loki;
 
@@ -103,7 +114,7 @@ const videoExts = ['.avi', '.mkv', '.mp4', '.mpg', '.mpeg', '.wmv'];
 const pathExists = async (target: string) => !!(await fs.promises.stat(target).catch(() => false));
 
 // frontend/src/common.tsx
-function getEpisodeUserStatus(episode: Episode, user: DbUser): UserEpisodeStatus|null {
+function getEpisodeUserStatus(episode: Episode, user: DbUser): UserEpisodeStatus | null {
   for (const userStatus of episode.userStatus) {
     if (userStatus.userName === user.name) {
       return userStatus;
@@ -113,15 +124,17 @@ function getEpisodeUserStatus(episode: Episode, user: DbUser): UserEpisodeStatus
 }
 
 // frontend/src/common.tsx
-function selectCurrentEpisode(tvshow: DbTvshow, user: DbUser): Episode|undefined {
+function selectCurrentEpisode(tvshow: DbTvshow, user: DbUser): Episode | undefined {
   return tvshow.episodes
     .slice(0)
     .filter((e) => {
-      const us: UserEpisodeStatus|null = getEpisodeUserStatus(e, user);
-      return !us || (us && (us.seenTs.length === 0) && (us.currentStatus !== SeenStatus.seen));
+      const us: UserEpisodeStatus | null = getEpisodeUserStatus(e, user);
+      return !us || (us && us.seenTs.length === 0 && us.currentStatus !== SeenStatus.seen);
     })
     .sort((a, b) => {
-      if (a.seasonNumber === b.seasonNumber) { return (a.episodeNumbers[0] || 0) - (b.episodeNumbers[0] || 0); }
+      if (a.seasonNumber === b.seasonNumber) {
+        return (a.episodeNumbers[0] || 0) - (b.episodeNumbers[0] || 0);
+      }
       return (a.seasonNumber === -1 ? 999 : a.seasonNumber) - (b.seasonNumber === -1 ? 999 : b.seasonNumber);
     })
     .shift();
@@ -154,7 +167,8 @@ export class Catalog {
     this.moviesPath = options.moviesPath;
     this.tvshowsPath = options.tvshowsPath;
     this.rootPath = options.rootPath;
-    const dbFilename = this.moviesPath.slice(-32) // 32 derniers caractères du chemin
+    const dbFilename = this.moviesPath
+      .slice(-32) // 32 derniers caractères du chemin
       .replace(/[\W]+/g, '_') // remplace tous les caractères autre que [a-zA-Z0-9] en _
       .replace(/_+/g, '_'); // remplace plusieurs _ consécutifs par un seul
     let dbLoaded: () => void;
@@ -175,7 +189,12 @@ export class Catalog {
         autosaveInterval: 60_000,
       },
     );
-    this.tmdbClient = new TmdbClient(global.config.tmdbApiKey, 'fr-FR', path.join(this.rootPath, 'db', 'images'), this.log.bind(this));
+    this.tmdbClient = new TmdbClient(
+      global.config.tmdbApiKey,
+      'fr-FR',
+      path.join(this.rootPath, 'db', 'images'),
+      this.log.bind(this),
+    );
   }
 
   private initSchemas(): void {
@@ -188,104 +207,113 @@ export class Catalog {
 
     this.tables.users = this.db.getCollection('users');
     if (!this.tables.users) {
-      this.tables.users = this.db.addCollection(
-        'users',
-        {
-          unique: ['name'],
-          autoupdate: true,
-          indices: ['name'],
-        },
-      );
-      this.tables.users.insert({
-        name: 'max', audience: 999, admin: true, simplifiedUI: false, created: 1650837600000, /* UTC 2022-04-25 00:00:00.000 */
+      this.tables.users = this.db.addCollection('users', {
+        unique: ['name'],
+        autoupdate: true,
+        indices: ['name'],
       });
       this.tables.users.insert({
-        name: 'flo', audience: 999, admin: true, simplifiedUI: false, created: 1659304800000, /* UTC 2022-08-01 00:00:00.000 */
+        name: 'max',
+        audience: 999,
+        admin: true,
+        simplifiedUI: false,
+        created: 1650837600000 /* UTC 2022-04-25 00:00:00.000 */,
       });
       this.tables.users.insert({
-        name: 'amélie', audience: 999, admin: false, simplifiedUI: false, created: 1659304800000, /* UTC 2022-08-01 00:00:00.000 */
+        name: 'flo',
+        audience: 999,
+        admin: true,
+        simplifiedUI: false,
+        created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */,
       });
       this.tables.users.insert({
-        name: 'thomas', audience: 999, admin: false, simplifiedUI: false, created: 1659304800000, /* UTC 2022-08-01 00:00:00.000 */
+        name: 'amélie',
+        audience: 999,
+        admin: false,
+        simplifiedUI: false,
+        created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */,
       });
       this.tables.users.insert({
-        name: 'mjl', audience: 999, admin: false, simplifiedUI: true, created: 2145916800000, /* UTC 2038-01-01 00:00:00.000 */
+        name: 'thomas',
+        audience: 999,
+        admin: false,
+        simplifiedUI: false,
+        created: 1659304800000 /* UTC 2022-08-01 00:00:00.000 */,
       });
       this.tables.users.insert({
-        name: 'élise', audience: 999, admin: false, simplifiedUI: false, created: 1775772000000, /* UTC 2026-04-10 00:00:00.000 */
+        name: 'mjl',
+        audience: 999,
+        admin: false,
+        simplifiedUI: true,
+        created: 2145916800000 /* UTC 2038-01-01 00:00:00.000 */,
+      });
+      this.tables.users.insert({
+        name: 'élise',
+        audience: 999,
+        admin: false,
+        simplifiedUI: false,
+        created: 1775772000000 /* UTC 2026-04-10 00:00:00.000 */,
       });
     }
 
     this.tables.wishes = this.db.getCollection('wishes');
     if (!this.tables.wishes) {
-      this.tables.wishes = this.db.addCollection(
-        'wishes',
-        {
-          unique: ['tmdbid'],
-          autoupdate: true,
-          indices: ['title', 'tmdbid'],
-        },
-      );
+      this.tables.wishes = this.db.addCollection('wishes', {
+        unique: ['tmdbid'],
+        autoupdate: true,
+        indices: ['title', 'tmdbid'],
+      });
     }
 
     this.tables.movies = this.db.getCollection('movies');
     if (!this.tables.movies) {
-      this.tables.movies = this.db.addCollection(
-        'movies',
-        {
-          unique: ['filename'],
-          autoupdate: true,
-          indices: ['filename', 'tmdbid'],
-        },
-      );
+      this.tables.movies = this.db.addCollection('movies', {
+        unique: ['filename'],
+        autoupdate: true,
+        indices: ['filename', 'tmdbid'],
+      });
     }
 
     this.tables.tvshows = this.db.getCollection('tvshows');
     if (!this.tables.tvshows) {
-      this.tables.tvshows = this.db.addCollection(
-        'tvshows',
-        {
-          unique: ['foldername'],
-          autoupdate: true,
-          indices: ['foldername', 'tmdbid'],
-        },
-      );
+      this.tables.tvshows = this.db.addCollection('tvshows', {
+        unique: ['foldername'],
+        autoupdate: true,
+        indices: ['foldername', 'tmdbid'],
+      });
     }
 
     this.tables.credits = this.db.getCollection('credits');
     if (!this.tables.credits) {
-      this.tables.credits = this.db.addCollection(
-        'credits',
-        {
-          unique: ['tmdbid'],
-          autoupdate: true,
-          indices: ['tmdbid'],
-        },
-      );
+      this.tables.credits = this.db.addCollection('credits', {
+        unique: ['tmdbid'],
+        autoupdate: true,
+        indices: ['tmdbid'],
+      });
     }
 
     this.tables.downloads = this.db.getCollection('downloads');
     if (!this.tables.downloads) {
-      this.tables.downloads = this.db.addCollection(
-        'downloads',
-        {
-          unique: ['path'],
-          autoupdate: true,
-          indices: ['path'],
-        },
-      );
+      this.tables.downloads = this.db.addCollection('downloads', {
+        unique: ['path'],
+        autoupdate: true,
+        indices: ['path'],
+      });
     } else {
       for (const download of this.tables.downloads.find()) {
         // if (download.autoId) {
         //   delete download.autoId;
         //   this.tables.downloads.update(download);
         // }
-        if (download.started && (new Date(download.started) < new Date(Date.now() - 60 * 24 * 60 * 60 * 1000))) { // si plus vieux que 60 jours
+        if (download.started && new Date(download.started) < new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)) {
+          // si plus vieux que 60 jours
           this.log(`[-] removing download ${download.path} (older than 60 days)`);
           this.tables.downloads.remove(download);
         } else if (!download.ignored && !download.imported) {
           if (!fs.existsSync(path.join(global.config.tmpPath, path.basename(download.path)))) {
-            this.log(`[-] ignoring download ${path.join(global.config.tmpPath, path.basename(download.path))} (file doesn't exist anymore)`);
+            this.log(
+              `[-] ignoring download ${path.join(global.config.tmpPath, path.basename(download.path))} (file doesn't exist anymore)`,
+            );
             download.ignored = true;
             this.tables.downloads.update(download);
           }
@@ -295,7 +323,7 @@ export class Catalog {
   }
 
   public async updateAll(): Promise<void> {
-    for (const movie of (this.tables.movies?.find() || [])) {
+    for (const movie of this.tables.movies?.find() || []) {
       this.log(`updating movie ${movie.filename}`);
       movie.directors = [];
       movie.writers = [];
@@ -310,7 +338,7 @@ export class Catalog {
       this.lastUpdate = Date.now();
     }
 
-    for (const tvshow of (this.tables.tvshows?.find() || [])) {
+    for (const tvshow of this.tables.tvshows?.find() || []) {
       if (!tvshow.rating && tvshow.isSaga) {
         this.log(`updating tvshow ${tvshow.foldername}`);
         tvshow.seasons = [];
@@ -376,8 +404,8 @@ export class Catalog {
   }
 
   private async clearUnusedImages(imgFilenameSet: Set<string>) {
-    ['backdrops_w1280', 'backdrops_w780', 'posters_w780', 'posters_w342', 'profiles_w185', 'stills_w300']
-      .forEach(async (foldername) => {
+    ['backdrops_w1280', 'backdrops_w780', 'posters_w780', 'posters_w342', 'profiles_w185', 'stills_w300'].forEach(
+      async (foldername) => {
         const filenames = await fs.promises.readdir(path.join(this.rootPath, 'db', 'images', foldername));
         for (const filename of filenames) {
           if (!imgFilenameSet.has(path.join(foldername, filename)) && path.extname(filename).toLowerCase() === '.jpg') {
@@ -385,7 +413,8 @@ export class Catalog {
             await fs.promises.unlink(path.join(this.rootPath, 'db', 'images', foldername, filename));
           }
         }
-      });
+      },
+    );
   }
 
   private static async recursiveReaddir(rootPath: string): Promise<string[]> {
@@ -461,18 +490,28 @@ export class Catalog {
           await this.insertCredits(credits);
         } catch (e) {
           console.error(e);
-          this.log((e instanceof Error) ? `[error] ${e.message}` : '[error] Unknown Error');
+          this.log(e instanceof Error ? `[error] ${e.message}` : '[error] Unknown Error');
         }
       }
     }
     if (this.tables.movies) {
       for (const movie of this.tables.movies.find()) {
         if (filenameSet.has(movie.filename)) {
-          movie.cast.forEach((c) => { creditSet.add(c.tmdbid); });
-          movie.writers.forEach((id) => { creditSet.add(id); });
-          movie.directors.forEach((id) => { creditSet.add(id); });
-          imgFilenameSet.add(path.join('backdrops_w1280', movie.backdropPath)).add(path.join('backdrops_w780', movie.backdropPath));
-          imgFilenameSet.add(path.join('posters_w780', movie.posterPath)).add(path.join('posters_w342', movie.posterPath));
+          movie.cast.forEach((c) => {
+            creditSet.add(c.tmdbid);
+          });
+          movie.writers.forEach((id) => {
+            creditSet.add(id);
+          });
+          movie.directors.forEach((id) => {
+            creditSet.add(id);
+          });
+          imgFilenameSet
+            .add(path.join('backdrops_w1280', movie.backdropPath))
+            .add(path.join('backdrops_w780', movie.backdropPath));
+          imgFilenameSet
+            .add(path.join('posters_w780', movie.posterPath))
+            .add(path.join('posters_w342', movie.posterPath));
         } else {
           this.log(`[-] file deleted ${movie.filename}`);
           this.tables.movies.remove(movie);
@@ -491,7 +530,7 @@ export class Catalog {
       foldernameSet.add(foldername);
       const folderpath: string = path.join(this.tvshowsPath, foldername);
       const result = this.tables.tvshows?.findOne({ foldername });
-      let tvshow: DbTvshow|undefined;
+      let tvshow: DbTvshow | undefined;
       if (result) {
         tvshow = result;
       } else {
@@ -524,7 +563,7 @@ export class Catalog {
           this.tables.tvshows?.insert(tvshow);
         } catch (e) {
           console.error(e);
-          this.log((e instanceof Error) ? `[error] ${e.message}` : '[error] Unknown Error');
+          this.log(e instanceof Error ? `[error] ${e.message}` : '[error] Unknown Error');
         }
       }
 
@@ -585,31 +624,57 @@ export class Catalog {
           // nettoyage des saisons
           for (const season of tvshow.seasons) {
             if (seasonNumberSet.has(season.seasonNumber)) {
-              season.cast.forEach((c) => { creditSet.add(c.tmdbid); });
-              imgFilenameSet.add(path.join('posters_w780', season.posterPath)).add(path.join('posters_w342', season.posterPath));
+              season.cast.forEach((c) => {
+                creditSet.add(c.tmdbid);
+              });
+              imgFilenameSet
+                .add(path.join('posters_w780', season.posterPath))
+                .add(path.join('posters_w342', season.posterPath));
             } else {
               this.log(`[-] season unreferenced ${season.seasonNumber}`);
             }
           }
           tvshow.seasons = tvshow.seasons.filter((s) => seasonNumberSet.has(s.seasonNumber));
-          tvshow.createdMin = tvshow.episodes.map((e) => e.created).sort().shift() || 0;
-          tvshow.createdMax = tvshow.episodes.map((e) => e.created).sort().pop() || 0;
-          tvshow.airDateMin = tvshow.episodes.map((e) => e.airDate).sort().shift() || '';
-          tvshow.airDateMax = tvshow.episodes.map((e) => e.airDate).sort().pop() || '';
+          tvshow.createdMin =
+            tvshow.episodes
+              .map((e) => e.created)
+              .sort()
+              .shift() || 0;
+          tvshow.createdMax =
+            tvshow.episodes
+              .map((e) => e.created)
+              .sort()
+              .pop() || 0;
+          tvshow.airDateMin =
+            tvshow.episodes
+              .map((e) => e.airDate)
+              .sort()
+              .shift() || '';
+          tvshow.airDateMax =
+            tvshow.episodes
+              .map((e) => e.airDate)
+              .sort()
+              .pop() || '';
 
           this.tables.tvshows?.update(tvshow);
         } catch (e) {
           console.error(e);
-          this.log((e instanceof Error) ? `[error] ${e.message}` : '[error] Unknown Error');
+          this.log(e instanceof Error ? `[error] ${e.message}` : '[error] Unknown Error');
         }
       }
     }
     if (this.tables.tvshows) {
       for (const tvshow of this.tables.tvshows.find()) {
         if (foldernameSet.has(tvshow.foldername)) {
-          for (const season of tvshow.seasons) { for (const credit of season.cast) creditSet.add(credit.tmdbid); }
-          imgFilenameSet.add(path.join('backdrops_w1280', tvshow.backdropPath)).add(path.join('backdrops_w780', tvshow.backdropPath));
-          imgFilenameSet.add(path.join('posters_w780', tvshow.posterPath)).add(path.join('posters_w342', tvshow.posterPath));
+          for (const season of tvshow.seasons) {
+            for (const credit of season.cast) creditSet.add(credit.tmdbid);
+          }
+          imgFilenameSet
+            .add(path.join('backdrops_w1280', tvshow.backdropPath))
+            .add(path.join('backdrops_w780', tvshow.backdropPath));
+          imgFilenameSet
+            .add(path.join('posters_w780', tvshow.posterPath))
+            .add(path.join('posters_w342', tvshow.posterPath));
           // await this.tmdbClient.updateTvshowData(tvshow);
         } else {
           this.log(`[-] folder deleted ${tvshow.foldername}`);
@@ -682,7 +747,7 @@ export class Catalog {
     if (user) {
       if (this.tables.movies) {
         for (const movie of this.tables.movies.find().sort((a, b) => b.created - a.created)) {
-          let userStatus : UserMovieStatus|undefined;
+          let userStatus: UserMovieStatus | undefined;
           for (const us of movie.userStatus) {
             if (us.userName === user.name) {
               userStatus = us;
@@ -690,31 +755,29 @@ export class Catalog {
           }
           if (userStatus && userStatus.position > 0) {
             lists.inProgress.push(movie);
-            continue;
           } else if (lists.recentMovies.length < RECENT_LENGTH_MAX && movie.created > user.created) {
-            if (userStatus === undefined
-                || userStatus.currentStatus === SeenStatus.toSee
-                || (userStatus.currentStatus === SeenStatus.unknown && !userStatus.seenTs.length)) {
+            if (
+              userStatus === undefined ||
+              userStatus.currentStatus === SeenStatus.toSee ||
+              (userStatus.currentStatus === SeenStatus.unknown && !userStatus.seenTs.length)
+            ) {
               lists.recentMovies.push(movie);
-              continue;
             }
           } else if (userStatus && userStatus.currentStatus === SeenStatus.toSee) {
             lists.recentMovies.push(movie);
-            continue;
           }
         }
       }
       if (this.tables.tvshows) {
         for (const tvshow of this.tables.tvshows.find().sort((a, b) => b.createdMax - a.createdMax)) {
-          if (tvshow.userStatus.some((us) => us.userName === user.name
-            && us.currentStatus === SeenStatus.wontSee)) {
+          if (tvshow.userStatus.some((us) => us.userName === user.name && us.currentStatus === SeenStatus.wontSee)) {
             continue;
           }
           let inProgressCount = 0;
           let seenCount = 0;
           let notSeenCount = 0;
           for (const episode of tvshow.episodes) {
-            let userStatus : UserEpisodeStatus|undefined;
+            let userStatus: UserEpisodeStatus | undefined;
             for (const us of episode.userStatus) {
               if (us.userName === user.name) {
                 userStatus = us;
@@ -724,29 +787,33 @@ export class Catalog {
               inProgressCount += 1;
             } else if (userStatus && (userStatus.seenTs.length || userStatus.currentStatus === SeenStatus.seen)) {
               seenCount += 1;
-            } else if (!userStatus || ((userStatus.seenTs.length === 0)
-              && (userStatus.currentStatus !== SeenStatus.wontSee))) {
+            } else if (
+              !userStatus ||
+              (userStatus.seenTs.length === 0 && userStatus.currentStatus !== SeenStatus.wontSee)
+            ) {
               notSeenCount += 1;
             }
           }
-          let userStatus: UserTvshowStatus|undefined;
+          let userStatus: UserTvshowStatus | undefined;
           for (const us of tvshow.userStatus) {
             if (us.userName === user.name) {
               userStatus = us;
             }
           }
-          const currentEpisode: Episode|undefined = selectCurrentEpisode(tvshow, user);
-          if (inProgressCount > 0
-            || (seenCount > 0 && notSeenCount > 0 && (currentEpisode?.episodeNumbers[0] || 0) > 1)) {
+          const currentEpisode: Episode | undefined = selectCurrentEpisode(tvshow, user);
+          if (
+            inProgressCount > 0 ||
+            (seenCount > 0 && notSeenCount > 0 && (currentEpisode?.episodeNumbers[0] || 0) > 1)
+          ) {
             lists.inProgress.push(tvshow);
-            continue;
-          } else if (lists.recentTvshows.length < RECENT_LENGTH_MAX
-            && tvshow.createdMax > user.created && notSeenCount > 0) {
+          } else if (
+            lists.recentTvshows.length < RECENT_LENGTH_MAX &&
+            tvshow.createdMax > user.created &&
+            notSeenCount > 0
+          ) {
             lists.recentTvshows.push(tvshow);
-            continue;
           } else if (userStatus && userStatus.currentStatus === SeenStatus.toSee) {
             lists.recentTvshows.push(tvshow);
-            continue;
           }
         }
       }
@@ -768,7 +835,10 @@ export class Catalog {
       }
       if (!userStatus) {
         userStatus = {
-          userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown,
+          userName: body.userName,
+          position: 0,
+          seenTs: [],
+          currentStatus: SeenStatus.unknown,
         };
         movie.userStatus.push(userStatus);
       }
@@ -778,8 +848,10 @@ export class Catalog {
         userStatus.position = 0;
         userStatus.currentStatus = SeenStatus.seen;
         const timestamp: number = Date.now();
-        if (!userStatus.seenTs.length
-          || timestamp - userStatus.seenTs[userStatus.seenTs.length - 1] > 24 * 60 * 60 * 1_000) {
+        if (
+          !userStatus.seenTs.length ||
+          timestamp - userStatus.seenTs[userStatus.seenTs.length - 1] > 24 * 60 * 60 * 1_000
+        ) {
           console.log('adding TS to seen array');
           this.lastUpdate = timestamp;
           userStatus.seenTs.push(timestamp);
@@ -807,7 +879,10 @@ export class Catalog {
         }
         if (!userStatus) {
           userStatus = {
-            userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown,
+            userName: body.userName,
+            position: 0,
+            seenTs: [],
+            currentStatus: SeenStatus.unknown,
           };
           episode.userStatus.push(userStatus);
         }
@@ -817,8 +892,10 @@ export class Catalog {
           userStatus.position = 0;
           userStatus.currentStatus = SeenStatus.seen;
           const timestamp: number = Date.now();
-          if (!userStatus.seenTs.length
-            || timestamp - userStatus.seenTs[userStatus.seenTs.length - 1] > 24 * 60 * 60 * 1_000) {
+          if (
+            !userStatus.seenTs.length ||
+            timestamp - userStatus.seenTs[userStatus.seenTs.length - 1] > 24 * 60 * 60 * 1_000
+          ) {
             console.log('adding TS to seen array');
             this.lastUpdate = timestamp;
             userStatus.seenTs.push(timestamp);
@@ -855,7 +932,10 @@ export class Catalog {
       }
       if (!userStatus) {
         userStatus = {
-          userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown,
+          userName: body.userName,
+          position: 0,
+          seenTs: [],
+          currentStatus: SeenStatus.unknown,
         };
         movie.userStatus.push(userStatus);
       }
@@ -908,7 +988,10 @@ export class Catalog {
         }
         if (!userStatus) {
           userStatus = {
-            userName: body.userName, position: 0, seenTs: [], currentStatus: SeenStatus.unknown,
+            userName: body.userName,
+            position: 0,
+            seenTs: [],
+            currentStatus: SeenStatus.unknown,
           };
           episode.userStatus.push(userStatus);
         }
@@ -1085,7 +1168,8 @@ export class Catalog {
     const movie = this.tables.movies?.findOne({ filename: body.oldFilename });
     if (movie) {
       try {
-        if (!await pathExists(path.join(this.moviesPath, body.newFilename))) { // vérifie que le newFilename n'existe pas encore
+        if (!(await pathExists(path.join(this.moviesPath, body.newFilename)))) {
+          // vérifie que le newFilename n'existe pas encore
           await fs.promises.rename(
             path.join(this.moviesPath, body.oldFilename),
             path.join(this.moviesPath, body.newFilename),
@@ -1136,7 +1220,7 @@ export class Catalog {
         }
       }
       if (!userWish) {
-        userWish = { userName: body.userName, added: (new Date()).toUTCString() };
+        userWish = { userName: body.userName, added: new Date().toUTCString() };
         wish.users.push(userWish);
       }
       this.tables.wishes?.update(wish);
@@ -1147,7 +1231,7 @@ export class Catalog {
         title: body.title,
         posterPath: body.posterPath,
         year: body.year,
-        users: [{ userName: body.userName, added: (new Date()).toUTCString() }],
+        users: [{ userName: body.userName, added: new Date().toUTCString() }],
       });
     }
     this.lastUpdate = Date.now();
@@ -1175,7 +1259,9 @@ export class Catalog {
   }
 
   public async checkSeedbox(request: FastifyRequest, reply: FastifyReply) {
-    if (this.seedbox && this.tables.downloads) { this.seedbox.downloadNewFiles(this.tables.downloads); }
+    if (this.seedbox && this.tables.downloads) {
+      this.seedbox.downloadNewFiles(this.tables.downloads);
+    }
     return reply.send({});
   }
 
@@ -1196,11 +1282,12 @@ export class Catalog {
         chunks.push(Buffer.from(chunk));
       }
 
-      if (data.file.truncated) return reply.code(413).send({ error: "File too large" });
+      if (data.file.truncated) return reply.code(413).send({ error: 'File too large' });
       await this.seedbox?.addTorrentFile(Buffer.concat(chunks), data.filename, false);
       return reply.send({});
     } catch (err) {
-      if (err instanceof Error && 'code' in err && err.code === 'FST_REQ_FILE_TOO_LARGE') return reply.code(413).send({ error: 'File too large' });
+      if (err instanceof Error && 'code' in err && err.code === 'FST_REQ_FILE_TOO_LARGE')
+        return reply.code(413).send({ error: 'File too large' });
       request.log.error(err);
       return reply.code(500).send({ error: 'Error uploading file' });
     }
@@ -1335,7 +1422,7 @@ export class Catalog {
         return reply.send({ newMovie });
       } catch (e) {
         console.error(e);
-        console.log((e instanceof Error) ? `[error] ${e.message}` : '[error] Unknown Error');
+        console.log(e instanceof Error ? `[error] ${e.message}` : '[error] Unknown Error');
       }
     }
     reply.status(500);
@@ -1382,7 +1469,7 @@ export class Catalog {
           this.tables.tvshows?.insert(newTvshow);
         } catch (e) {
           console.error(e);
-          console.log((e instanceof Error) ? `[error] ${e.message}` : '[error] Unknown Error');
+          console.log(e instanceof Error ? `[error] ${e.message}` : '[error] Unknown Error');
         }
       } else if (fs.existsSync(path.join(folderpath, path.basename(body.path)))) {
         reply.status(500);

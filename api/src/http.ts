@@ -1,15 +1,15 @@
-import path from 'path';
+import fastifyBasicAuth from '@fastify/basic-auth';
+import fastifyMultipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
+
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import fastifyFavicon from 'fastify-favicon';
 import fs from 'fs';
+import geoip from 'geoip-lite';
+import path from 'path';
 import util from 'util';
 
-import Fastify, { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import fastifyStatic from '@fastify/static';
-import fastifyFavicon from 'fastify-favicon';
-import fastifyMultipart from '@fastify/multipart';
-import fastifyBasicAuth from '@fastify/basic-auth';
-import geoip from 'geoip-lite';
-
-import { Catalog } from './catalog.js';
+import type { Catalog } from './catalog.js';
 
 const stat = util.promisify(fs.stat);
 export const server: FastifyInstance = Fastify({});
@@ -38,11 +38,18 @@ export const startHttp = async (rootPath: string, catalog: Catalog, listen = tru
       server.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
         const { ip } = request; // Get client IP address
         // Allow localhost and local network IPs
-        if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('192.168.') || ip.startsWith('10.') || ip.startsWith('fe80:') /* link-local IPv6 addresses */) {
+        if (
+          ip === '127.0.0.1' ||
+          ip === '::1' ||
+          ip.startsWith('192.168.') ||
+          ip.startsWith('10.') ||
+          ip.startsWith('fe80:') /* link-local IPv6 addresses */
+        ) {
           return; // Allow the request to continue
         }
         const geo = geoip.lookup(ip); // Look up geography information for the IP
-        if (!geo || geo.country !== 'FR') { // If geo lookup failed or country doesn't match allowed country, reject the request
+        if (!geo || geo.country !== 'FR') {
+          // If geo lookup failed or country doesn't match allowed country, reject the request
           reply.code(403).send({ error: 'Access denied', message: 'Access denied' });
         }
       });
@@ -74,7 +81,9 @@ export const startHttp = async (rootPath: string, catalog: Catalog, listen = tru
     await server.register(fastifyFavicon, { path: path.join(rootPath, 'dist'), name: 'favicon.ico' });
 
     // Register content type parser for raw bodies (fallback for binary files)
-    server.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, done) => { done(null, body); });
+    server.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, done) => {
+      done(null, body);
+    });
 
     // Register multipart content parser with options to accept torrent files
     await server.register(fastifyMultipart, { limits: { fileSize: 50 * 1024 * 1024 /* 50MB limit */ } });
@@ -98,7 +107,9 @@ export const startHttp = async (rootPath: string, catalog: Catalog, listen = tru
       const basePath = type === 'movie' ? global.config.moviesLocalPath : global.config.tvshowsLocalPath;
       const filePath = path.resolve(path.join(basePath, filename));
       if (!filePath.startsWith(basePath + path.sep)) {
-        console.error(`Security Error: Resolved path "${filePath}" is outside of base path "${basePath}" (request filename : ${filename})`);
+        console.error(
+          `Security Error: Resolved path "${filePath}" is outside of base path "${basePath}" (request filename : ${filename})`,
+        );
         return reply.status(400).send('Invalid');
       }
 
@@ -127,15 +138,21 @@ export const startHttp = async (rootPath: string, catalog: Catalog, listen = tru
         // console.log("range request : " + start + " - " + end);
 
         // Validate range
-        if (Number.isNaN(start) || Number.isNaN(end) || start < 0
-          || start >= fileSize || end >= fileSize || start > end) {
+        if (
+          Number.isNaN(start) ||
+          Number.isNaN(end) ||
+          start < 0 ||
+          start >= fileSize ||
+          end >= fileSize ||
+          start > end
+        ) {
           // Return 416 Range Not Satisfiable
           reply.code(416);
           reply.header('Content-Range', `bytes */${fileSize}`);
           return reply.send();
         }
 
-        const chunkSize = (end - start) + 1;
+        const chunkSize = end - start + 1;
 
         // Set headers
         reply.code(206);

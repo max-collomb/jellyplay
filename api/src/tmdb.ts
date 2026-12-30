@@ -1,62 +1,54 @@
-import path from 'path';
-import {
-  createWriteStream, statSync, existsSync, promises as fsPromises,
-} from 'fs';
+import { filenameParse, type ParsedShow } from '@ctrl/video-filename-parser';
+import { createWriteStream, existsSync, promises as fsPromises, statSync } from 'fs';
 import * as https from 'https';
-
-import { filenameParse, ParsedShow } from '@ctrl/video-filename-parser';
-import { MovieDb } from 'moviedb-promise';
+import type { MediaInfo, MediaInfoResult, ReadChunkFunc } from 'mediainfo.js';
 import MediaInfoFactory from 'mediainfo.js';
-import type { MediaInfo, ReadChunkFunc, MediaInfoResult } from 'mediainfo.js';
-
-import {
-  DbMovie, DbTvshow, DbCredit, Episode, FileInfo, ExtractedMovieInfos, Season,
-} from './types.js';
+import { MovieDb } from 'moviedb-promise';
+import path from 'path';
 import { getMovieAudiences, getTvshowAudiences } from './audience.js';
+import type { DbCredit, DbMovie, DbTvshow, Episode, ExtractedMovieInfos, FileInfo, Season } from './types.js';
 
 // https://github.com/grantholle/moviedb-promise pour l'api TMDB
 
 // https://gitlab.com/demsking/image-downloader/-/blob/main/lib/request.js
-const downloadImage = async (url: string, dest: string): Promise<string> => new Promise((resolve, reject) => {
-  if (existsSync(dest)) {
-    resolve(dest);
-    return;
-  }
-  https
-    .get(url, {}, (res) => {
-      if (res.statusCode !== 200) {
-        // Consume response data to free up memory
-        res.resume();
-        reject(new Error('Request Failed.\n'
-                           + `Status Code: ${res.statusCode}`));
-        return;
-      }
+const downloadImage = async (url: string, dest: string): Promise<string> =>
+  new Promise((resolve, reject) => {
+    if (existsSync(dest)) {
+      resolve(dest);
+      return;
+    }
+    https
+      .get(url, {}, (res) => {
+        if (res.statusCode !== 200) {
+          // Consume response data to free up memory
+          res.resume();
+          reject(new Error('Request Failed.\n' + `Status Code: ${res.statusCode}`));
+          return;
+        }
 
-      res.pipe(createWriteStream(dest))
-        .on('error', reject)
-        .once('close', () => resolve(dest));
-    })
-    .on('timeout', () => reject(new Error('TimeoutError')))
-    .on('error', reject);
-});
+        res
+          .pipe(createWriteStream(dest))
+          .on('error', reject)
+          .once('close', () => resolve(dest));
+      })
+      .on('timeout', () => reject(new Error('TimeoutError')))
+      .on('error', reject);
+  });
 
 export const extractMovieTitle = (input: string): ExtractedMovieInfos => {
   const filename = input.split(path.sep).pop() || input;
-  const yearExecArray: RegExpExecArray|null = /\(([0-9]+)\)/.exec(filename);
-  const idExecArray: RegExpExecArray|null = /\[.*id([0-9]+).*\]/.exec(filename);
+  const yearExecArray: RegExpExecArray | null = /\(([0-9]+)\)/.exec(filename);
+  const idExecArray: RegExpExecArray | null = /\[.*id([0-9]+).*\]/.exec(filename);
   return {
-    title: filename.replace(/\s*\[.*?\]\s*/g, '')
+    title: filename
+      .replace(/\s*\[.*?\]\s*/g, '')
       .replace(/\s*\(.*?\)\s*/g, '')
-      .replace(/\.(avi|mkv|mp4|m4p|m4v|mpg|mpeg|mp2|mpe|mpv|wmv)/ig, '')
+      .replace(/\.(avi|mkv|mp4|m4p|m4v|mpg|mpeg|mp2|mpe|mpv|wmv)/gi, '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase(),
-    year: (yearExecArray)
-      ? yearExecArray[1]
-      : null,
-    tmdbid: (idExecArray)
-      ? parseFloat(idExecArray[1])
-      : null,
+    year: yearExecArray ? yearExecArray[1] : null,
+    tmdbid: idExecArray ? parseFloat(idExecArray[1]) : null,
   };
 };
 
@@ -83,7 +75,7 @@ export const mediaInfo = async (
     if (mediainfo === undefined) {
       log('Failed to initialize MediaInfo');
     }
-    mediaInfoResult = JSON.parse(await mediainfo.analyzeData(() => fileSize, readChunk) as string);
+    mediaInfoResult = JSON.parse((await mediainfo.analyzeData(() => fileSize, readChunk)) as string);
     media.created = statSync(filename).birthtime.getTime();
     media.audio = [];
     media.subtitles = [];
@@ -116,7 +108,8 @@ export const mediaInfo = async (
               media.subtitles.push(track.Language);
             }
             break;
-          default: break;
+          default:
+            break;
         }
       }
     }
@@ -199,14 +192,18 @@ export class TmdbClient {
               name: cast.name,
               profilePath: cast.profile_path || '',
             });
-            if (movie.cast.length >= 20) { break; }
+            if (movie.cast.length >= 20) {
+              break;
+            }
           }
         }
       }
     }
     if (movieInfo.genres) {
       for (const genre of movieInfo.genres) {
-        if (genre.name) { movie.genres.push(genre.name); }
+        if (genre.name) {
+          movie.genres.push(genre.name);
+        }
       }
     }
     if (movieInfo.production_countries) {
@@ -220,7 +217,7 @@ export class TmdbClient {
     if (movie.audience === 999 && audiences.length) movie.audience = Math.max.apply(null, audiences);
     if (movieInfo.vote_count! > 0 && movieInfo.vote_average !== undefined) {
       movie.rating = movieInfo.vote_average;
-      movie.ratingTs = (new Date()).getTime();
+      movie.ratingTs = new Date().getTime();
     }
     if (movieInfo.backdrop_path) {
       this.log(`[+] downloading movie backdrop w1280${movieInfo.backdrop_path}`);
@@ -248,7 +245,7 @@ export class TmdbClient {
 
   public async autoIdentifyMovie(movie: DbMovie): Promise<DbCredit[]> {
     const data: ExtractedMovieInfos = extractMovieTitle(movie.filename);
-    let id: number|null = data.tmdbid;
+    let id: number | null = data.tmdbid;
     if (!id) {
       const response = await this.movieDb.searchMovie({
         language: this.lang,
@@ -261,7 +258,7 @@ export class TmdbClient {
     }
     if (id) {
       movie.tmdbid = id;
-      movie.year = (data.year ? parseFloat(data.year) : 0);
+      movie.year = data.year ? parseFloat(data.year) : 0;
       return this.getMovieData(movie);
     }
     return [];
@@ -280,7 +277,9 @@ export class TmdbClient {
     tvshow.synopsys = tvshowInfo.overview || '';
     if (tvshowInfo.genres) {
       for (const genre of tvshowInfo.genres) {
-        if (genre.name) { tvshow.genres.push(genre.name); }
+        if (genre.name) {
+          tvshow.genres.push(genre.name);
+        }
       }
     }
     if (tvshowInfo.origin_country) {
@@ -292,7 +291,7 @@ export class TmdbClient {
     if (tvshow.audience === 999 && audiences.length) tvshow.audience = Math.min(...audiences);
     if (tvshowInfo.vote_count! > 0 && tvshowInfo.vote_average !== undefined) {
       tvshow.rating = tvshowInfo.vote_average;
-      tvshow.ratingTs = (new Date()).getTime();
+      tvshow.ratingTs = new Date().getTime();
     }
     if (tvshowInfo.backdrop_path) {
       this.log(`[+] downloading tvshow backdrop w1280${tvshowInfo.backdrop_path}`);
@@ -395,7 +394,7 @@ export class TmdbClient {
 
   public async autoIdentifyTvshow(tvshow: DbTvshow): Promise<void> {
     const data: ExtractedMovieInfos = extractMovieTitle(tvshow.foldername);
-    let id: number|null = data.tmdbid;
+    let id: number | null = data.tmdbid;
     if (!id) {
       if (tvshow.isSaga) {
         const response = await this.movieDb.searchCollection({
@@ -543,7 +542,9 @@ export class TmdbClient {
                 name: cast.name,
                 profilePath: cast.profile_path || '',
               });
-              if (newSeason.cast.length >= 20) { break; }
+              if (newSeason.cast.length >= 20) {
+                break;
+              }
             }
           }
         }

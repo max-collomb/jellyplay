@@ -1,12 +1,11 @@
-import path from 'path';
 import fs from 'fs';
 import cron from 'node-cron';
+import path from 'path';
 import { fileURLToPath } from 'url';
-
-import { startHttp } from './http.js';
 import { Catalog } from './catalog.js';
-import { Config } from './types.js';
+import { startHttp } from './http.js';
 import { Seedbox } from './seedbox.js';
+import type { Config } from './types.js';
 
 const rootPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -41,13 +40,14 @@ export async function main() {
       localPath: global.config.tmpPath,
     });
     catalog.seedbox = seedbox;
-    if (catalog.tables.downloads) { seedbox.downloadNewFiles(catalog.tables.downloads); }
-    cron.schedule(
-      '*/5 * * * *',
-      () => {
-        if (catalog.tables.downloads) { seedbox.downloadNewFiles(catalog.tables.downloads); }
-      },
-    );
+    if (catalog.tables.downloads) {
+      seedbox.downloadNewFiles(catalog.tables.downloads);
+    }
+    cron.schedule('*/5 * * * *', () => {
+      if (catalog.tables.downloads) {
+        seedbox.downloadNewFiles(catalog.tables.downloads);
+      }
+    });
   }
 
   console.log('main end');

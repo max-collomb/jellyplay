@@ -1,11 +1,11 @@
-import { Collection } from 'lokijs';
-import { ParsedShow, ParsedMovie } from '@ctrl/video-filename-parser';
-import { SeenStatus, MediaType } from './enums.js';
+import type { ParsedMovie, ParsedShow } from '@ctrl/video-filename-parser';
+import type { Collection } from 'lokijs';
+import type { MediaType, SeenStatus } from './enums.js';
 
-export type { ParsedShow, ParsedMovie } from '@ctrl/video-filename-parser';
+export type { ParsedMovie, ParsedShow } from '@ctrl/video-filename-parser';
 
 export type Config = {
-  auth: string,
+  auth: string;
   moviesLocalPath: string;
   tvshowsLocalPath: string;
   tmpPath: string;
@@ -179,7 +179,7 @@ export type DbTvshow = {
 };
 
 export type HomeLists = {
-  inProgress: (DbMovie|DbTvshow)[];
+  inProgress: (DbMovie | DbTvshow)[];
   recentMovies: DbMovie[];
   recentTvshows: DbTvshow[];
 };
@@ -220,7 +220,7 @@ export type DbDownload = {
   imported: boolean;
   ignored: boolean;
   autoId?: AutoId;
-}
+};
 
 export type SeedboxTorrent = {
   name: string;
@@ -230,23 +230,23 @@ export type SeedboxTorrent = {
   uploaded: number;
   ratio: number;
   finished: number;
-}
+};
 
 export type SeedboxFilter = {
   name: string;
   pattern: string;
   enabled: number;
-}
+};
 
 export type Quota = {
   total: number;
   free: number;
-}
+};
 
 export type Quotas = {
   seedbox: Quota;
   nas: Quota;
-}
+};
 
 export type DataTables = {
   users?: Collection<DbUser>;
@@ -259,6 +259,6 @@ export type DataTables = {
 
 export type ExtractedMovieInfos = {
   title: string;
-  year: string|null;
-  tmdbid: number|null;
+  year: string | null;
+  tmdbid: number | null;
 };
