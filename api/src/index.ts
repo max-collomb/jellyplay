@@ -3,16 +3,15 @@ import fs from 'fs';
 import cron from 'node-cron';
 import { fileURLToPath } from 'url';
 
-import { startHttp } from './http';
-import { Catalog } from './catalog';
-import { Config } from './types';
-import { Seedbox } from './seedbox';
+import { startHttp } from './http.js';
+import { Catalog } from './catalog.js';
+import { Config } from './types.js';
+import { Seedbox } from './seedbox.js';
 
 const rootPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 declare global {
   // TypeScript requires var for a globalThis declaration.
-  // eslint-disable-next-line no-var, vars-on-top
   var config: Config;
 }
 

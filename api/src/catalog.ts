@@ -1,7 +1,7 @@
 import path from 'path';
 import fs from 'fs';
 
-import checkDiskSpace from 'check-disk-space';
+import { checkDiskSpace } from 'check-disk-space';
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { filenameParse } from '@ctrl/video-filename-parser';
 import Loki from 'lokijs';
@@ -9,10 +9,10 @@ import Loki from 'lokijs';
 import {
   AutoId, DbUser, DbMovie, DbTvshow, DbCredit, DataTables, Episode, HomeLists, UserEpisodeStatus,
   UserMovieStatus, UserTvshowStatus, UserWish, ParsedFilenameResponse, ParsedShow, FileInfo,
-} from './types';
-import { SeenStatus, MediaType } from './enums';
-import { TmdbClient, mediaInfo, extractMovieTitle } from './tmdb';
-import { Seedbox } from './seedbox';
+} from './types.js';
+import { SeenStatus, MediaType } from './enums.js';
+import { TmdbClient, mediaInfo, extractMovieTitle } from './tmdb.js';
+import { Seedbox } from './seedbox.js';
 
 const { LokiFsAdapter } = Loki;
 
@@ -468,9 +468,9 @@ export class Catalog {
     if (this.tables.movies) {
       for (const movie of this.tables.movies.find()) {
         if (filenameSet.has(movie.filename)) {
-          movie.cast.forEach((c) => creditSet.add(c.tmdbid));
-          movie.writers.forEach((id) => creditSet.add(id));
-          movie.directors.forEach((id) => creditSet.add(id));
+          movie.cast.forEach((c) => { creditSet.add(c.tmdbid); });
+          movie.writers.forEach((id) => { creditSet.add(id); });
+          movie.directors.forEach((id) => { creditSet.add(id); });
           imgFilenameSet.add(path.join('backdrops_w1280', movie.backdropPath)).add(path.join('backdrops_w780', movie.backdropPath));
           imgFilenameSet.add(path.join('posters_w780', movie.posterPath)).add(path.join('posters_w342', movie.posterPath));
         } else {
@@ -585,7 +585,7 @@ export class Catalog {
           // nettoyage des saisons
           for (const season of tvshow.seasons) {
             if (seasonNumberSet.has(season.seasonNumber)) {
-              season.cast.forEach((c) => creditSet.add(c.tmdbid));
+              season.cast.forEach((c) => { creditSet.add(c.tmdbid); });
               imgFilenameSet.add(path.join('posters_w780', season.posterPath)).add(path.join('posters_w342', season.posterPath));
             } else {
               this.log(`[-] season unreferenced ${season.seasonNumber}`);
@@ -607,7 +607,7 @@ export class Catalog {
     if (this.tables.tvshows) {
       for (const tvshow of this.tables.tvshows.find()) {
         if (foldernameSet.has(tvshow.foldername)) {
-          tvshow.seasons.forEach((s) => s.cast.forEach((c) => creditSet.add(c.tmdbid)));
+          for (const season of tvshow.seasons) { for (const credit of season.cast) creditSet.add(credit.tmdbid); }
           imgFilenameSet.add(path.join('backdrops_w1280', tvshow.backdropPath)).add(path.join('backdrops_w780', tvshow.backdropPath));
           imgFilenameSet.add(path.join('posters_w780', tvshow.posterPath)).add(path.join('posters_w342', tvshow.posterPath));
           // await this.tmdbClient.updateTvshowData(tvshow);
@@ -622,7 +622,6 @@ export class Catalog {
   }
 
   // Fastify instance handler
-  // eslint-disable-next-line class-methods-use-this
   public async getConfig(request: FastifyRequest, reply: FastifyReply) {
     let userName: string = request.headers.authorization?.split(' ')[1] || '';
     [userName] = Buffer.from(userName, 'base64').toString('utf8').split(':');
@@ -1197,9 +1196,11 @@ export class Catalog {
         chunks.push(Buffer.from(chunk));
       }
 
-      this.seedbox?.addTorrentFile(Buffer.concat(chunks), data.filename, false);
+      if (data.file.truncated) return reply.code(413).send({ error: "File too large" });
+      await this.seedbox?.addTorrentFile(Buffer.concat(chunks), data.filename, false);
       return reply.send({});
     } catch (err) {
+      if (err instanceof Error && 'code' in err && err.code === 'FST_REQ_FILE_TOO_LARGE') return reply.code(413).send({ error: 'File too large' });
       request.log.error(err);
       return reply.code(500).send({ error: 'Error uploading file' });
     }

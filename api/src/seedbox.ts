@@ -1,11 +1,9 @@
 import type { Collection } from 'lokijs';
-import FTP from 'basic-ftp';
+import { Client } from 'basic-ftp';
 import path from 'path';
-import { Blob } from 'buffer';
-import { fetch, FormData } from 'undici';
 import {
   DbDownload, SeedboxTorrent, SeedboxFilter, Quota,
-} from './types';
+} from './types.js';
 
 export type SeedboxOptions = {
   ruTorrentURL: string;
@@ -35,7 +33,7 @@ export class Seedbox {
     this.downloading = false;
   }
 
-  async listRecursive(client: FTP.Client, folder: string): Promise<DbDownload[]> {
+  async listRecursive(client: Client, folder: string): Promise<DbDownload[]> {
     const list = await client.list();
     const result: DbDownload[] = [];
     for (const fileInfo of list) {
@@ -59,7 +57,7 @@ export class Seedbox {
       console.log(`${now()} checking for new files on FTP`);
       this.downloading = true;
       // get file list from ftp
-      const ftpClient = new FTP.Client();
+      const ftpClient = new Client();
       let fileList: DbDownload[] = [];
       try {
         const {
@@ -130,7 +128,7 @@ export class Seedbox {
     const url = new URL(this.options.ruTorrentURL);
     url.pathname = `${url.pathname.replace(/\/$/, '')}/php/addtorrent.php`;
     const formData = new FormData(); // Create a FormData object for multipart/form-data
-    formData.append('torrent_file', new Blob([buffer]), filename); // Append the torrent file to the form
+    formData.append('torrent_file', new Blob([Uint8Array.from(buffer)]), filename); // Append the torrent file to the form
     if (startPaused) {
       formData.append('torrents_start_stopped', '1'); // Add option to start torrents in stopped state if needed
     }

@@ -1,6 +1,6 @@
 import { Collection } from 'lokijs';
 import { ParsedShow, ParsedMovie } from '@ctrl/video-filename-parser';
-import { SeenStatus, MediaType } from './enums';
+import { SeenStatus, MediaType } from './enums.js';
 
 export type { ParsedShow, ParsedMovie } from '@ctrl/video-filename-parser';
 

@@ -7,12 +7,12 @@ import * as https from 'https';
 import { filenameParse, ParsedShow } from '@ctrl/video-filename-parser';
 import { MovieDb } from 'moviedb-promise';
 import MediaInfoFactory from 'mediainfo.js';
-import type { MediaInfo, ReadChunkFunc, Result as MediaInfoResult } from 'mediainfo.js';
+import type { MediaInfo, ReadChunkFunc, MediaInfoResult } from 'mediainfo.js';
 
 import {
   DbMovie, DbTvshow, DbCredit, Episode, FileInfo, ExtractedMovieInfos, Season,
-} from './types';
-import { getMovieAudiences, getTvshowAudiences } from './audience';
+} from './types.js';
+import { getMovieAudiences, getTvshowAudiences } from './audience.js';
 
 // https://github.com/grantholle/moviedb-promise pour l'api TMDB
 
@@ -67,7 +67,7 @@ export const mediaInfo = async (
 ): Promise<MediaInfoResult> => {
   let fileHandle: fsPromises.FileHandle | undefined;
   let fileSize: number;
-  let mediainfo: MediaInfo | undefined;
+  let mediainfo: MediaInfo<'JSON'> | undefined;
   let mediaInfoResult: MediaInfoResult;
 
   const readChunk: ReadChunkFunc = async (size, offset) => {

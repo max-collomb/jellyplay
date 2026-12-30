@@ -9,12 +9,12 @@ import fastifyMultipart from '@fastify/multipart';
 import fastifyBasicAuth from '@fastify/basic-auth';
 import geoip from 'geoip-lite';
 
-import { Catalog } from './catalog';
+import { Catalog } from './catalog.js';
 
 const stat = util.promisify(fs.stat);
 export const server: FastifyInstance = Fastify({});
 
-export const startHttp = async (rootPath: string, catalog: Catalog) => {
+export const startHttp = async (rootPath: string, catalog: Catalog, listen = true) => {
   console.log('startHttp begin');
   try {
     await server.register(fastifyBasicAuth, {
@@ -203,13 +203,13 @@ export const startHttp = async (rootPath: string, catalog: Catalog) => {
     server.post('/catalog/download/import_tvshow', catalog.importTvshowDownload.bind(catalog));
     server.post('/catalog/downloads/seedbox_remove', catalog.removeTorrent.bind(catalog));
 
-    await server.listen({ port: 3000, host: '0.0.0.0' });
+    if (listen) await server.listen({ port: 3000, host: '0.0.0.0' });
     // const address = server.server.address();
     // const port = typeof address === 'string' ? address : address?.port;
   } catch (err) {
     console.log('error', err);
     server.log.error(err);
-    process.exit(1);
+    throw err;
   }
   console.log('startHttp end');
 };
