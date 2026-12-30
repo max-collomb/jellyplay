@@ -24,15 +24,20 @@ interface Release {
  * @param now Instant de référence en millisecondes depuis l’époque Unix.
  */
 export function eligible(releases: Release[], now: number) {
-  return releases.flatMap(release => {
-    const published = Date.parse(release.published_at);
-    if (release.draft || release.prerelease || !(published < now - delay)) return [];
-    // Le nom exact de la variante exclut notamment les builds v3 et les kits de développement.
-    const asset = release.assets.find(a =>
-      /^mpv-x86_64-\d{8}-git-[a-f0-9]+\.7z$/.test(a.name) &&
-      a.browser_download_url.startsWith(repo) && /^sha256:[a-f0-9]{64}$/.test(a.digest));
-    return asset ? [{ published, ...asset }] : [];
-  }).sort((a, b) => b.published - a.published);
+  return releases
+    .flatMap((release) => {
+      const published = Date.parse(release.published_at);
+      if (release.draft || release.prerelease || !(published < now - delay)) return [];
+      // Le nom exact de la variante exclut notamment les builds v3 et les kits de développement.
+      const asset = release.assets.find(
+        (a) =>
+          /^mpv-x86_64-\d{8}-git-[a-f0-9]+\.7z$/.test(a.name) &&
+          a.browser_download_url.startsWith(repo) &&
+          /^sha256:[a-f0-9]{64}$/.test(a.digest),
+      );
+      return asset ? [{ published, ...asset }] : [];
+    })
+    .sort((a, b) => b.published - a.published);
 }
 
 /** Parcourt les pages GitHub jusqu’à trouver une version admissible ou épuiser la liste. */
@@ -40,7 +45,8 @@ async function latest() {
   const now = Date.now();
   for (let page = 1; ; page++) {
     const { data } = await axios.get<Release[]>('https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases', {
-      params: { page, per_page: 30 }, timeout: 15000,
+      params: { page, per_page: 30 },
+      timeout: 15000,
     });
     const [candidate] = eligible(data, now);
     if (candidate) return candidate;
@@ -55,11 +61,18 @@ export class MpvUpdater {
    * @param root Dossier mpv du profil Electron.
    * @param extractor Chemin de l’exécutable 7-Zip fourni avec le client.
    */
-  constructor(private root: string, private extractor: string) {}
+  constructor(
+    private root: string,
+    private extractor: string,
+  ) {}
   /** Résout un sous-dossier du répertoire mpv du profil. */
-  private dir(name: string) { return join(this.root, name); }
+  private dir(name: string) {
+    return join(this.root, name);
+  }
   /** Chemin du lecteur actif à transmettre au processus de lecture. */
-  get executable() { return join(this.dir('current'), 'mpv.exe'); }
+  get executable() {
+    return join(this.dir('current'), 'mpv.exe');
+  }
 
   async pendingVersion(active: number) {
     const pending = await this.version('pending');
@@ -82,7 +95,9 @@ export class MpvUpdater {
       if (!Number.isFinite(published) || published <= 0) return 0;
       await this.verify(dir);
       return published;
-    } catch { return 0; }
+    } catch {
+      return 0;
+    }
   }
 
   /**
@@ -95,7 +110,7 @@ export class MpvUpdater {
     const pending = this.dir('pending');
     let active = await this.version('current');
     // Une interruption entre les deux renommages peut avoir laissé uniquement la sauvegarde.
-    if (!active && await this.version('backup')) {
+    if (!active && (await this.version('backup'))) {
       await rm(current, { recursive: true, force: true });
       await rename(backup, current);
       active = await this.version('current');
@@ -124,15 +139,15 @@ export class MpvUpdater {
       return this.version('current');
     }
     // Un échec de sauvegarde du calendrier n’invalide pas le lecteur vérifié.
-    await this.saveSchedule({ updatedAt: Date.now() }).catch(error => console.warn('Calendrier mpv', error));
+    await this.saveSchedule({ updatedAt: Date.now() }).catch((error) => console.warn('Calendrier mpv', error));
     return next;
   }
 
   /** Conserve les dates avec la version active pour les restaurer avec sa sauvegarde. */
   private async saveSchedule(schedule: { updatedAt?: number; checkedAt?: number }) {
     const file = join(this.dir('current'), 'schedule.json');
-    await writeFile(file + '.tmp', JSON.stringify(schedule));
-    await rename(file + '.tmp', file);
+    await writeFile(`${file}.tmp`, JSON.stringify(schedule));
+    await rename(`${file}.tmp`, file);
   }
 
   /** Autorise une recherche après plus de sept jours, même si la précédente n’a trouvé aucune nouveauté. */
@@ -145,7 +160,8 @@ export class MpvUpdater {
       // Une installation antérieure à ce suivi peut être vérifiée immédiatement.
     }
     const now = Date.now();
-    if ([updatedAt, checkedAt].some(date => Number.isFinite(date) && date <= now && now - date <= checkInterval)) return false;
+    if ([updatedAt, checkedAt].some((date) => Number.isFinite(date) && date <= now && now - date <= checkInterval))
+      return false;
     // Compter aussi les tentatives hors ligne pour limiter les requêtes à une par semaine.
     await this.saveSchedule({ updatedAt, checkedAt: now });
     return true;
@@ -159,28 +175,30 @@ export class MpvUpdater {
    */
   async check(active: number, progress: Progress = () => {}, manual = false) {
     // La première installation et ses tentatives manuelles restent toujours possibles.
-    if (active && !manual && !await this.beginWeeklyCheck()) return;
+    if (active && !manual && !(await this.beginWeeklyCheck())) return;
     const temp = this.dir('download');
     const extracted = join(temp, 'player');
     const archive = join(temp, 'mpv.7z');
     await rm(temp, { recursive: true, force: true });
     progress('Recherche de mpv…');
     const asset = await latest();
-    if (asset.published <= active || asset.published <= await this.version('pending')) return;
+    if (asset.published <= active || asset.published <= (await this.version('pending'))) return;
     await mkdir(extracted, { recursive: true });
     try {
       progress('Téléchargement de mpv…');
       const response = await axios.get(asset.browser_download_url, {
-        responseType: 'stream', timeout: 30000,
-        onDownloadProgress: ({ loaded }) => progress('Téléchargement de mpv — ' + Math.floor(100 * loaded / asset.size) + ' %'),
+        responseType: 'stream',
+        timeout: 30000,
+        onDownloadProgress: ({ loaded }) =>
+          progress(`Téléchargement de mpv — ${Math.floor((100 * loaded) / asset.size)} %`),
       });
       // Calculer l’empreinte au fil du téléchargement et la vérifier avant toute extraction.
       const hash = createHash('sha256');
       response.data.on('data', (chunk: Buffer) => hash.update(chunk));
       await pipeline(response.data, createWriteStream(archive));
-      if ('sha256:' + hash.digest('hex') !== asset.digest) throw new Error('Empreinte SHA-256 incorrecte.');
+      if (`sha256:${hash.digest('hex')}` !== asset.digest) throw new Error('Empreinte SHA-256 incorrecte.');
       progress('Installation de mpv…');
-      await run(this.extractor, ['x', '-y', '-o' + extracted, archive], { windowsHide: true, timeout: 120000 });
+      await run(this.extractor, ['x', '-y', `-o${extracted}`, archive], { windowsHide: true, timeout: 120000 });
       await this.verify(extracted);
       await writeFile(join(extracted, 'version.json'), JSON.stringify(asset));
       const pending = this.dir('pending');

@@ -5,13 +5,17 @@
   "main": "dist/main.js",
   "scripts": {
     "start": "npm run build:ts && electron .",
-    "copy-html": "npx copyfiles -u 1 src/**/*.html dist/",
+    "copy-html": "node scripts/copy-html.js",
     "build:ts": "npm run copy-html && tsc",
     "watch": "tsc -w",
     "build": "npm run build:ts && electron-builder",
     "release": "node scripts/release.cjs",
-    "lint": "eslint \"src/**/*.{ts,tsx}\" --fix",
-    "test": "npm run build:ts && node --test test/*.test.cjs"
+    "lint": "biome lint src test scripts",
+    "test": "npm run build:ts && node --test test/*.test.js",
+    "typecheck": "tsc --noEmit",
+    "lint:fix": "biome lint --write src test scripts",
+    "format": "biome format --write src test scripts",
+    "check": "biome check src test scripts"
   },
   "repository": {
     "type": "git",
@@ -19,29 +23,19 @@
   },
   "author": "Votre Nom",
   "license": "MIT",
-  "overrides": {
-    "extract-zip": {
-      "yauzl": "3.4.0"
-    }
-  },
   "devDependencies": {
-    "@types/node": "^22.15.17",
-    "@typescript-eslint/eslint-plugin": "^8.32.1",
-    "@typescript-eslint/parser": "^8.32.1",
-    "copyfiles": "^2.4.1",
-    "dotenv-cli": "^11.0.0",
-    "electron": "^36.2.0",
-    "electron-builder": "^26.0.15",
-    "eslint": "^9.27.0",
-    "typescript": "^5.8.3",
-    "7zip-bin": "5.2.0"
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "24.19.5",
+    "7zip-bin": "5.2.0",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "typescript": "7.1.2"
   },
-  "@comment/electron-store": "https://stackoverflow.com/a/79537609/1767942",
   "dependencies": {
-    "axios": "^1.9.0",
-    "electron-store": "v8.2.0",
-    "electron-updater": "^6.6.4",
-    "form-data": "^4.0.2"
+    "axios": "^1.23.0",
+    "electron-store": "^12.0.0",
+    "electron-updater": "^6.8.11",
+    "form-data": "^4.0.7"
   },
   "build": {
     "appId": "com.jellyplay.electronclient",
@@ -91,5 +85,14 @@
       "dist/**/*",
       "assets/**/*"
     ]
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "7.8.6"
+    }
   }
 }

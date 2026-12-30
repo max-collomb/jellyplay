@@ -1,12 +1,14 @@
-import * as path from 'path';
-import { BrowserWindow } from 'electron';
-import { autoUpdater } from 'electron-updater';
+import * as path from 'node:path';
+import type { BrowserWindow } from 'electron';
+import updater from 'electron-updater';
+
+const { autoUpdater } = updater;
 
 let newVersionPending: string = '';
 
 export function checkForUpdates(): void {
   if (newVersionPending) return;
-  // autoUpdater.updateConfigPath = path.join(__dirname, 'dev-app-update.yml');
+  // autoUpdater.updateConfigPath = path.join(import.meta.dirname, 'dev-app-update.yml');
   // autoUpdater.forceDevUpdateConfig = true;
   // autoUpdater.autoDownload = false
   // autoUpdater.autoInstallOnAppQuit = false;
@@ -17,7 +19,7 @@ export function setupAutoUpdater(mainWindow: BrowserWindow): void {
   autoUpdater.on('update-downloaded', (info) => {
     newVersionPending = info.version;
     console.log('update-downloaded: ', info);
-    mainWindow.loadFile(path.join(__dirname, 'update.html'));
+    mainWindow.loadFile(path.join(import.meta.dirname, 'update.html'));
   });
 
   checkForUpdates();

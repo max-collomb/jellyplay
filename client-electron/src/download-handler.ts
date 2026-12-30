@@ -1,9 +1,9 @@
-import { app, BrowserWindow, session, dialog } from 'electron';
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import axios from 'axios';
+import { app, type BrowserWindow, dialog, session } from 'electron';
 import FormData from 'form-data';
-import { ctx } from './context';
+import { ctx } from './context.js';
 
 /**
  * Configure le gestionnaire de téléchargement pour Electron
@@ -19,9 +19,9 @@ export function setupDownloadHandler(mainWindow: BrowserWindow): void {
     item.setSavePath(filePath);
 
     // Gestionnaire d'événement pour la fin du téléchargement
-    item.once('done', async (_event, state) => {
+    item.once('done', async (_doneEvent, state) => {
       if (state === 'completed' && filePath.toLowerCase().endsWith('.torrent') && ctx.uploadUrl) {
-        console.log('Téléchargement complété: ' + filePath);
+        console.log(`Téléchargement complété: ${filePath}`);
 
         try {
           // Lire le fichier
@@ -53,7 +53,8 @@ export function setupDownloadHandler(mainWindow: BrowserWindow): void {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
               title: 'Téléchargement',
-              message: 'Téléchargement en cours dur la SeedBox...\nAller dans l\'onglet "Téléchargements" pour suivre la progression',
+              message:
+                'Téléchargement en cours dur la SeedBox...\nAller dans l\'onglet "Téléchargements" pour suivre la progression',
             });
           } else {
             dialog.showMessageBox(mainWindow, {
@@ -63,7 +64,7 @@ export function setupDownloadHandler(mainWindow: BrowserWindow): void {
             });
           }
         } catch (error) {
-          console.error('Erreur lors de l\'envoi du fichier:', error);
+          console.error("Erreur lors de l'envoi du fichier:", error);
           dialog.showMessageBox(mainWindow, {
             type: 'error',
             title: 'Erreur',

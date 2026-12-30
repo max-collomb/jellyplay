@@ -1,8 +1,5 @@
 import Store from 'electron-store';
-import { SecureStore } from './types';
+import { storeConfig } from './store-config.js';
+import type { SecureStore } from './types.js';
 
-export const secureStore = new Store({
-  name: 'auth-config',
-  encryptionKey: 'UniqueK3y4Auth',
-  clearInvalidConfig: true,
-}) as unknown as SecureStore;
+export const secureStore = new Store(storeConfig) as unknown as SecureStore;

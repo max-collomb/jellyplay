@@ -34,7 +34,7 @@ Les mises à jour suivantes sont gérées automatiquement par l'application.
 
 ### Prérequis
 
-- Node.js (v20 ou supérieur)
+- Node.js (v26 ou supérieur)
 - npm
 - TypeScript
 
@@ -47,6 +47,9 @@ cd jellyplay/client-electron
 
 # Installer les dépendances
 npm ci
+npm run check
+npm run typecheck
+npm test
 
 # Lancer l'application
 npm start

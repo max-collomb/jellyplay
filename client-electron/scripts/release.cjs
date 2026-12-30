@@ -8,9 +8,11 @@ git('fetch', 'origin', 'main', '--tags');
 if (git('rev-parse', 'HEAD') !== git('rev-parse', 'FETCH_HEAD')) {
   throw new Error('Synchroniser main avec origin/main avant de publier.');
 }
-execFileSync(process.execPath, [process.env.npm_execpath, 'version', 'patch', '--no-git-tag-version'], { stdio: 'inherit' });
-const tag = 'v' + require('../package.json').version;
+execFileSync(process.execPath, [process.env.npm_execpath, 'version', 'patch', '--no-git-tag-version'], {
+  stdio: 'inherit',
+});
+const tag = `v${require('../package.json').version}`;
 git('add', 'package.json', 'package-lock.json');
-git('commit', '-m', 'Electron ' + tag);
+git('commit', '-m', `Electron ${tag}`);
 git('tag', tag);
-console.log(git('push', '--atomic', 'origin', 'main', 'refs/tags/' + tag));
+console.log(git('push', '--atomic', 'origin', 'main', `refs/tags/${tag}`));

@@ -1,5 +1,5 @@
-import { BrowserWindow } from 'electron';
-import { showAuthWindow } from './auth';
+import type { BrowserWindow } from 'electron';
+import { showAuthWindow } from './auth.js';
 
 export function setupCode401Handler(mainWindow: BrowserWindow): void {
   mainWindow.webContents.on('did-navigate', async (_event, _url, httpResponseCode) => {

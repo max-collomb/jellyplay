@@ -1,8 +1,7 @@
-import { BrowserWindow, shell } from 'electron';
-
-import { handleMpvUri } from './mpv-handler';
-import { ctx } from './context';
-import { showAuthWindow } from './auth';
+import { type BrowserWindow, shell } from 'electron';
+import { showAuthWindow } from './auth.js';
+import { ctx } from './context.js';
+import { handleMpvUri } from './mpv-handler.js';
 
 export function setupProtocolsHandler(mainWindow: BrowserWindow): void {
   // Gestion des différents protocoles mpv://, jellyplay:// et browser://
@@ -18,7 +17,7 @@ export function setupProtocolsHandler(mainWindow: BrowserWindow): void {
 
     if (parsedUrl.protocol === 'jellyplay:') {
       event.preventDefault();
-      if (navigationUrl == 'jellyplay://logform') {
+      if (navigationUrl === 'jellyplay://logform') {
         const newAuthConfig = await showAuthWindow();
         if (newAuthConfig) {
           mainWindow.webContents.reload();

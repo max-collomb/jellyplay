@@ -43,15 +43,15 @@
 
 <body>
   <div class="container">
-    <h4>Une nouvelle version est disponible : <spanid="version"></span></h4>
+    <h4>Une nouvelle version est disponible : <span id="version"></span></h4>
     <p><button type="button" id="update-button">Mettre à jour et redémarrer l&apos;application</button></p>
   </div>
   <script>
-    const form = document.getElementById('authForm');
+    
     window.electronAPI.getPendingVersion().then((version) => {
-      document.getElementById('version').innerText = version;
+      document.getElementById('version').textContent = version;
     });
-    document.getElementById('update-button').addEventListener('click', (e) => {
+    document.getElementById('update-button').addEventListener('click', () => {
       window.electronAPI.updateAndRestart();
     });
 

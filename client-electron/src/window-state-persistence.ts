@@ -1,6 +1,6 @@
-import { BrowserWindow } from 'electron';
-import { ctx } from './context';
-import { secureStore } from './secure-store';
+import type { BrowserWindow } from 'electron';
+import { ctx } from './context.js';
+import { secureStore } from './secure-store.js';
 
 export function setupWindowStatePersistence(mainWindow: BrowserWindow): void {
   const onResizeOrMove = () => {

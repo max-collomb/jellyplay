@@ -1,5 +1,5 @@
 import { session } from 'electron';
-import { ctx } from './context';
+import { ctx } from './context.js';
 
 export function setupBasicAuthHeaders(urls: string[]): void {
   // Intercepte les requêtes pour ajouter l'authentification HTTP basique
@@ -9,7 +9,7 @@ export function setupBasicAuthHeaders(urls: string[]): void {
       return;
     }
     const authCredentials = Buffer.from(`${ctx.auth.username}:${ctx.auth.password}`).toString('base64');
-    details.requestHeaders['Authorization'] = `Basic ${authCredentials}`;
+    details.requestHeaders.Authorization = `Basic ${authCredentials}`;
     callback({ requestHeaders: details.requestHeaders });
   });
 }

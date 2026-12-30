@@ -1,8 +1,8 @@
-import * as path from 'path';
-import { ipcMain, BrowserWindow } from 'electron';
-import { Auth } from './types';
-import { secureStore } from './secure-store';
-import { ctx } from './context';
+import * as path from 'node:path';
+import { BrowserWindow, ipcMain } from 'electron';
+import { ctx } from './context.js';
+import { secureStore } from './secure-store.js';
+import type { Auth } from './types.js';
 
 // Récupération de la configuration d'authentification : depuis secureStore ou via une fenêtre de dialogue
 export async function loadAuthConfig(): Promise<void> {
@@ -20,11 +20,11 @@ export async function showAuthWindow(): Promise<Auth> {
   const authWindow = new BrowserWindow({
     width: 500,
     height: 400,
-    icon: path.join(__dirname, '..', 'assets', 'icon.ico'),
+    icon: path.join(import.meta.dirname, '..', 'assets', 'icon.ico'),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(import.meta.dirname, 'preload.cjs'),
     },
     parent: BrowserWindow.getAllWindows()[0],
     modal: true,
@@ -33,7 +33,7 @@ export async function showAuthWindow(): Promise<Auth> {
   authWindow.removeMenu();
 
   // Chargement du fichier HTML de la fenêtre d'authentification
-  await authWindow.loadFile(path.join(__dirname, 'auth.html'));
+  await authWindow.loadFile(path.join(import.meta.dirname, 'auth.html'));
 
   // Gestion de la fermeture de la fenêtre
   return new Promise((resolve) => {

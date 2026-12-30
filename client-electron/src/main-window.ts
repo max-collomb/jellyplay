@@ -1,8 +1,7 @@
+import * as path from 'node:path';
 import { app, BrowserWindow } from 'electron';
-import * as path from 'path';
-
-import { secureStore } from './secure-store';
-import { ctx } from './context';
+import { ctx } from './context.js';
+import { secureStore } from './secure-store.js';
 
 export async function createWindow(url: string): Promise<BrowserWindow> {
   // Obtenir la configuration de la fenêtre
@@ -16,10 +15,10 @@ export async function createWindow(url: string): Promise<BrowserWindow> {
     y: ctx.windowState?.y,
     backgroundColor: '#0c0d0e',
     show: false,
-    icon: path.join(__dirname, '..', 'assets', 'icon.ico'),
+    icon: path.join(import.meta.dirname, '..', 'assets', 'icon.ico'),
     title: 'Jellyplay Electron client',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(import.meta.dirname, 'preload.cjs'),
     },
   });
   mainWindow.removeMenu();

@@ -9,7 +9,7 @@
 
 ## Publier depuis main
 
-Depuis client-electron avec Node 24, une branche main propre synchronisée et les droits de pousser sur main et de créer les tags, exécuter
+Depuis client-electron avec Node 26, une branche main propre synchronisée et les droits de pousser sur main et de créer les tags, exécuter
 
     npm ci
     npm run release

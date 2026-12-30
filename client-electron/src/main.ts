@@ -1,24 +1,24 @@
-import { app, ipcMain } from 'electron';
 import axios from 'axios';
-import { prepareMpv } from './prepare-mpv';
-
-import { ctx } from './context';
-import { createWindow } from './main-window';
-import { setupAutoUpdater, checkForUpdates, getPendingVersion, updateAndRestart } from './auto-updater';
-import { ConnectionManager } from './connection-manager';
-import { setupDownloadHandler } from './download-handler';
-import { setupBasicAuthHeaders } from './basic-auth-headers';
-import { loadAuthConfig } from './auth';
-import { setupFrameHandler } from './frame-handler';
-import { setupCode401Handler } from './code-401-handler';
-import { setupWindowStatePersistence } from './window-state-persistence';
-import { setupProtocolsHandler } from './protocols-handler';
+import { app, ipcMain } from 'electron';
+import { loadAuthConfig } from './auth.js';
+import { checkForUpdates, getPendingVersion, setupAutoUpdater, updateAndRestart } from './auto-updater.js';
+import { setupBasicAuthHeaders } from './basic-auth-headers.js';
+import { setupCode401Handler } from './code-401-handler.js';
+import { ConnectionManager } from './connection-manager.js';
+import { ctx } from './context.js';
+import { setupDownloadHandler } from './download-handler.js';
+import { setupFrameHandler } from './frame-handler.js';
+import { createWindow } from './main-window.js';
+import { prepareMpv } from './prepare-mpv.js';
+import { setupProtocolsHandler } from './protocols-handler.js';
+import { setupWindowStatePersistence } from './window-state-persistence.js';
 
 ipcMain.handle('get-auth', () => ctx.auth);
 let publication: Promise<string | undefined> | undefined;
 ipcMain.handle('get-client-info', async () => {
   const version = app.getVersion();
-  publication ??= axios.get('https://api.github.com/repos/max-collomb/jellyplay/releases/tags/v' + version, { timeout: 5000 })
+  publication ??= axios
+    .get(`https://api.github.com/repos/max-collomb/jellyplay/releases/tags/v${version}`, { timeout: 5000 })
     .then(({ data }) => data.published_at as string)
     .catch(() => undefined);
   return { version, published: await publication };
@@ -27,7 +27,12 @@ ipcMain.handle('check-for-updates', checkForUpdates);
 ipcMain.handle('get-pending-version', getPendingVersion);
 ipcMain.handle('update-and-restart', updateAndRestart);
 
-const urls = ['http://127.0.0.1:3000/*', 'http://192.168.0.99:3000/*', 'http://nas.colors.ovh:3000/*', 'https://jellyplay.synology.me:37230/*'];
+const urls = [
+  'http://127.0.0.1:3000/*',
+  'http://192.168.0.99:3000/*',
+  'http://nas.colors.ovh:3000/*',
+  'https://jellyplay.synology.me:37230/*',
+];
 const connectionManager = new ConnectionManager(
   'http://192.168.0.99:3000/frontend/', // localAddress
   'https://jellyplay.synology.me:37230/frontend/', // publicAddress

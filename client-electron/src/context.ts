@@ -1,4 +1,4 @@
-import { Auth, WindowState } from './types';
+import type { Auth, WindowState } from './types.js';
 
 type Context = {
   auth: Auth;

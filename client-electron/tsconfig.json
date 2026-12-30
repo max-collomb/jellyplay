@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
-    "target": "ES2021",
-    "lib": ["ES2021"],
-    "module": "Node16",
+    "target": "ES2025",
+    "lib": ["ES2025"],
+    "module": "NodeNext", "types": ["node"],
     "strict": false,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,

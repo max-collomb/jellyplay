@@ -1,19 +1,25 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { ElectronAPI } from './types';
+import type { ElectronAPI } from './types.js';
 
 // Expose les API au processus de rendu
 contextBridge.exposeInMainWorld('electronAPI', {
   submitAuth: (config: { username: string; password: string }) => ipcRenderer.send('submit-auth', config),
   getAuth: () => ipcRenderer.invoke('get-auth'),
-  getPendingVersion: () => { return ipcRenderer.invoke('get-pending-version'); },
-  checkForUpdates: () => { ipcRenderer.invoke('check-for-updates'); },
+  getPendingVersion: () => {
+    return ipcRenderer.invoke('get-pending-version');
+  },
+  checkForUpdates: () => {
+    ipcRenderer.invoke('check-for-updates');
+  },
   getClientInfo: () => ipcRenderer.invoke('get-client-info'),
   ...(process.platform === 'win32' && {
     getMpvInfo: () => ipcRenderer.invoke('get-mpv-info'),
     checkForMpvUpdates: () => ipcRenderer.invoke('check-for-mpv-updates'),
     applyMpvUpdate: () => ipcRenderer.invoke('apply-mpv-update'),
   }),
-  updateAndRestart: () => { ipcRenderer.invoke('update-and-restart'); },
+  updateAndRestart: () => {
+    ipcRenderer.invoke('update-and-restart');
+  },
 } as ElectronAPI);
 
 // Expose _customSchemesSupported au processus de rendu

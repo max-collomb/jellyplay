@@ -31,7 +31,9 @@ jobs:
           cache: npm
           cache-dependency-path: client-electron/package-lock.json
       - run: npm ci
-      - run: npm run build:ts
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm test
       - name: Configure Windows signing
         if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_type == 'tag'
         env:

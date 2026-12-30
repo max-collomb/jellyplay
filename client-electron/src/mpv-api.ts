@@ -1,5 +1,5 @@
-import * as net from 'net';
-import { ctx } from './context';
+import * as net from 'node:net';
+import { ctx } from './context.js';
 
 export class MpvApi {
   private readonly onPositionChanged: (position: number) => void;
@@ -33,11 +33,10 @@ export class MpvApi {
           if (!this.client || !this.isPolling) return;
           try {
             this.requestId++;
-            const command =
-              JSON.stringify({
-                command: ['get_property_string', 'playback-time'],
-                request_id: this.requestId,
-              }) + '\n';
+            const command = `${JSON.stringify({
+              command: ['get_property_string', 'playback-time'],
+              request_id: this.requestId,
+            })}\n`;
             this.client.write(command);
           } catch (error) {
             console.error('Error sending command:', error);
@@ -45,9 +44,9 @@ export class MpvApi {
         }, 3000);
       });
 
-      this.client.on('data', (data) => {
+      this.client.on('data', (chunk) => {
         if (!this.isPolling) return;
-        const lines = data.toString().split('\n');
+        const lines = chunk.toString().split('\n');
         for (const line of lines) {
           if (line.trim()) {
             try {
