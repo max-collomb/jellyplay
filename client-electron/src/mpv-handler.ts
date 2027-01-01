@@ -7,6 +7,7 @@ export function handleMpvUri(
   uri: string,
   basicLogin: string,
   basicPassword: string,
+  fullscreen: boolean,
   executeJavaScript: (js: string) => void,
 ): Promise<void> {
   const regex = /mpv(s?):\/\/(.*)\?pos=(\d*)(&hasSrt)?/;
@@ -30,6 +31,7 @@ export function handleMpvUri(
     console.log(`position = ${position}`);
 
     const args = [
+      ...(fullscreen ? ['--fullscreen'] : []),
       ...(process.platform === 'win32' ? [`--config-dir=${configDir}`] : []),
       `--http-header-fields=Authorization: Basic ${Buffer.from(`${basicLogin}:${basicPassword}`).toString('base64')}`,
       ...(position > -1 ? [`--start=${position}`] : []),

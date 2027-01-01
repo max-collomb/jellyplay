@@ -10,9 +10,15 @@ export function setupProtocolsHandler(mainWindow: BrowserWindow): void {
 
     if (parsedUrl.protocol === 'mpv:' || parsedUrl.protocol === 'mpvs:') {
       event.preventDefault();
-      handleMpvUri(navigationUrl, ctx.auth.username, ctx.auth.password, (command: string) => {
-        mainWindow?.webContents.executeJavaScript(command);
-      });
+      handleMpvUri(
+        navigationUrl,
+        ctx.auth.username,
+        ctx.auth.password,
+        mainWindow.isFullScreen(),
+        (command: string) => {
+          mainWindow?.webContents.executeJavaScript(command);
+        },
+      );
     }
 
     if (parsedUrl.protocol === 'jellyplay:') {

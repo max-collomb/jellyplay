@@ -1,6 +1,7 @@
 import * as path from 'node:path';
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, screen } from 'electron';
 import { ctx } from './context.js';
+import { setupCouchMode } from './couch-mode.js';
 import { secureStore } from './secure-store.js';
 
 export async function createWindow(url: string): Promise<BrowserWindow> {
@@ -22,6 +23,7 @@ export async function createWindow(url: string): Promise<BrowserWindow> {
     },
   });
   mainWindow.removeMenu();
+  setupCouchMode(mainWindow, screen);
 
   if (ctx.windowState?.isMaximized) {
     mainWindow.maximize();

@@ -4,6 +4,8 @@ import { secureStore } from './secure-store.js';
 
 export function setupWindowStatePersistence(mainWindow: BrowserWindow): void {
   const onResizeOrMove = () => {
+    if (mainWindow.isFullScreen()) return;
+
     if (mainWindow.isMaximized()) {
       ctx.windowState = { ...ctx.windowState, isMaximized: true };
     } else {
