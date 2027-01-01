@@ -20,14 +20,15 @@
     "prewatch": "tsc -p ../shared"
   },
   "dependencies": {
+    "@jellyplay/shared": "file:../shared",
     "@leeoniya/ufuzzy": "^1.0.19",
     "bootstrap": "^5.3.9",
     "moviedb-promise": "^4.0.8",
     "react": "^19.3.1",
     "react-bootstrap": "^2.10.10",
+    "react-bootstrap-icons": "^1.11.6",
     "react-circular-progressbar": "^2.2.0",
-    "react-dom": "^19.3.1",
-    "@jellyplay/shared": "file:../shared"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

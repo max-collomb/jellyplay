@@ -1,3 +1,4 @@
+import { KeyboardNavigation } from './keyboard-navigation';
 import type { DbDownload } from '@jellyplay/shared/models/download';
 import type { DbUser } from '@jellyplay/shared/models/user';
 import React from 'react';
@@ -13,6 +14,7 @@ import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
 import Offcanvas from 'react-bootstrap/Offcanvas';
 import Spinner from 'react-bootstrap/Spinner';
+import { HouseDoorFill, Search, ThreeDotsVertical } from 'react-bootstrap-icons';
 import { ctx, initContext } from './common';
 import Downloads from './downloads';
 import Home from './home';
@@ -180,7 +182,7 @@ export default class App extends React.Component<AppProps, AppState> {
   handleSearchKeyDown = (evt: React.KeyboardEvent<HTMLInputElement>): void => {
     if (evt.key === 'Enter') {
       const { searchInputValue } = this.state;
-      this.setState({ search: searchInputValue });
+      this.setState({ search: searchInputValue, optionsVisible: false });
       evt.preventDefault();
       evt.stopPropagation();
     }
@@ -188,7 +190,7 @@ export default class App extends React.Component<AppProps, AppState> {
 
   handleSearchClick = (evt: React.MouseEvent<HTMLButtonElement>): void => {
     const { searchInputValue } = this.state;
-    this.setState({ search: searchInputValue });
+    this.setState({ search: searchInputValue, optionsVisible: false });
     evt.preventDefault();
   };
 
@@ -370,17 +372,7 @@ export default class App extends React.Component<AppProps, AppState> {
               onKeyDown={this.handleSearchKeyDown.bind(this)}
             />
             <Button variant="dark" style={{ lineHeight: '18px' }} onClick={this.handleSearchClick.bind(this)}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="currentColor"
-                className="bi bi-search"
-                viewBox="0 0 16 16"
-              >
-                <title>Rechercher</title>
-                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" />
-              </svg>
+              <Search size={16} title="Rechercher" />
             </Button>
           </InputGroup>
           <hr className="d-md-none" />
@@ -536,17 +528,7 @@ export default class App extends React.Component<AppProps, AppState> {
           <Container fluid>
             <Nav className="me-auto">
               <Nav.Link href="#/home" active={route.name === 'home' && !search} style={{ lineHeight: '18px' }}>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  className="bi bi-house-door-fill"
-                  viewBox="0 0 16 16"
-                >
-                  <title>Accueil</title>
-                  <path d="M6.5 14.5v-3.505c0-.245.25-.495.5-.495h2c.25 0 .5.25.5.5v3.5a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5z" />
-                </svg>
+                <HouseDoorFill size={16} title="Accueil" />
               </Nav.Link>
               <Nav.Link href="#/movies" active={route.name === 'movies' && !search}>
                 Films
@@ -586,17 +568,7 @@ export default class App extends React.Component<AppProps, AppState> {
                   onKeyDown={this.handleSearchKeyDown.bind(this)}
                 />
                 <Button variant="dark" style={{ lineHeight: '18px' }} onClick={this.handleSearchClick.bind(this)}>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    fill="currentColor"
-                    className="bi bi-search"
-                    viewBox="0 0 16 16"
-                  >
-                    <title>Rechercher</title>
-                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" />
-                  </svg>
+                  <Search size={16} title="Rechercher" />
                 </Button>
               </InputGroup>
               <Button
@@ -605,17 +577,7 @@ export default class App extends React.Component<AppProps, AppState> {
                 style={{ lineHeight: '18px' }}
                 onClick={this.handleOptionsToggle.bind(this, true)}
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  className="bi bi-three-dots-vertical"
-                  viewBox="0 0 16 16"
-                >
-                  <title>Options</title>
-                  <path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" />
-                </svg>
+                <ThreeDotsVertical size={16} title="Options" />
               </Button>
               {ctx.user ? (
                 <a
@@ -631,7 +593,14 @@ export default class App extends React.Component<AppProps, AppState> {
             {offcanvas}
           </Container>
         </Navbar>
-        <div style={{ paddingTop: '56px' }}>
+        {ctx.user && (
+          <KeyboardNavigation
+            route={route}
+            search={search}
+            closeSearch={() => this.setState({ search: '', searchInputValue: '' })}
+          />
+        )}
+        <div id="page-content" style={{ paddingTop: '56px' }}>
           {search ? (
             <SearchResults query={search} onClose={() => this.setState({ search: '', searchInputValue: '' })} />
           ) : (

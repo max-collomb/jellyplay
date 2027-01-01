@@ -93,7 +93,13 @@ export default class TmdbTvshowRecommandations extends React.Component<
     return (
       <div className="d-flex flex-wrap mt-3">
         {movies.map((movie) => (
-          <div key={movie.id} className="media-card movie" onClick={this.handleClick.bind(this, movie.id)}>
+          <button
+            type="button"
+            data-focus-key={`tmdb-tvshow-recommandations-1-${movie.id}`}
+            key={movie.id}
+            className="media-card movie"
+            onClick={this.handleClick.bind(this, movie.id)}
+          >
             <span
               className="poster"
               style={{ backgroundImage: `url(${ctx.tmdbClient?.baseUrl}w342${movie.poster_path})` }}
@@ -107,7 +113,7 @@ export default class TmdbTvshowRecommandations extends React.Component<
                 </span>
               </div>
             </div>
-          </div>
+          </button>
         ))}
       </div>
     );

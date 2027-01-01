@@ -7,6 +7,7 @@ import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
 import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
+import { XLg } from 'react-bootstrap-icons';
 
 import { ctx } from './common';
 
@@ -99,7 +100,9 @@ export default class FixMovieMetadataForm extends React.Component<
       candidatesElement = (
         <div className="d-flex flex-wrap justify-content-evenly mt-3">
           {candidates.map((candidate) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`fix-movie-metadata-form-1-${candidate.id}`}
               key={candidate.id}
               className="media-card movie"
               onClick={this.handleCandidateClick.bind(this, candidate)}
@@ -116,7 +119,7 @@ export default class FixMovieMetadataForm extends React.Component<
                   {candidate.id}
                 </span>
               </span>
-            </div>
+            </button>
           ))}
         </div>
       );
@@ -136,17 +139,12 @@ export default class FixMovieMetadataForm extends React.Component<
               <InputGroup className="mb-2">
                 <InputGroup.Text>Année</InputGroup.Text>
                 <Form.Control value={year} onChange={this.handleYearChange.bind(this)} style={{ width: '4rem' }} />
-                <Button variant="outline-secondary" onClick={this.handleClearYear.bind(this)}>
-                  <svg
-                    aria-hidden="true"
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    fill="currentColor"
-                    viewBox="0 0 16 16"
-                  >
-                    <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z" />
-                  </svg>
+                <Button
+                  variant="outline-secondary"
+                  aria-label="Effacer l’année"
+                  onClick={this.handleClearYear.bind(this)}
+                >
+                  <XLg size={20} aria-hidden="true" />
                 </Button>
               </InputGroup>
             </Col>
@@ -154,7 +152,7 @@ export default class FixMovieMetadataForm extends React.Component<
               <Button type="submit" className="mb-2" onClick={this.handleSearchClick.bind(this)}>
                 Rechercher
               </Button>
-              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>
+              <Button variant="link" className="mb-2" data-cancel="" onClick={this.handleCancelClick.bind(this)}>
                 Annuler
               </Button>
             </Col>

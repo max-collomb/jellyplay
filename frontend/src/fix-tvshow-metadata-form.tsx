@@ -89,7 +89,9 @@ export default class FixTvshowMetadataForm extends React.Component<FixTvshowMeta
       candidatesElement = (
         <div className="d-flex flex-wrap justify-content-evenly mt-3">
           {candidates.map((candidate) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`fix-tvshow-metadata-form-1-${candidate.id}`}
               key={candidate.id}
               className="media-card movie"
               onClick={this.handleCandidateClick.bind(this, candidate)}
@@ -106,7 +108,7 @@ export default class FixTvshowMetadataForm extends React.Component<FixTvshowMeta
                   {candidate.id}
                 </span>
               </span>
-            </div>
+            </button>
           ))}
         </div>
       );
@@ -126,7 +128,7 @@ export default class FixTvshowMetadataForm extends React.Component<FixTvshowMeta
               <Button type="submit" className="mb-2" onClick={this.handleSearchClick.bind(this)}>
                 Rechercher
               </Button>
-              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>
+              <Button variant="link" className="mb-2" data-cancel="" onClick={this.handleCancelClick.bind(this)}>
                 Annuler
               </Button>
             </Col>

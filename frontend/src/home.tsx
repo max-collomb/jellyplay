@@ -3,6 +3,7 @@ import type { HomeLists } from '@jellyplay/shared/contracts/catalog';
 import type { DbMovie } from '@jellyplay/shared/models/movie';
 import type { DbTvshow } from '@jellyplay/shared/models/tvshow';
 import React from 'react';
+import { ChevronLeft, ChevronRight } from 'react-bootstrap-icons';
 import { ctx } from './common';
 import MovieCard from './movie-card';
 import TvshowCard from './tvshow-card';
@@ -104,37 +105,11 @@ export default class Home extends React.Component<HomeProps, HomeState> {
           {options.title}
           <span className={options.scroll ? 'd-block float-end' : 'd-none'}>
             <a href="#" className="link-light" onClick={this.scroll.bind(this, -1, options.id)}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                fill="currentColor"
-                className="bi bi-chevron-left"
-                viewBox="0 0 16 16"
-              >
-                <title>Précédent</title>
-                <path
-                  fillRule="evenodd"
-                  d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
-                />
-              </svg>
+              <ChevronLeft size={24} title="Précédent" />
             </a>
             &nbsp;
             <a href="#" className="link-light" onClick={this.scroll.bind(this, 1, options.id)}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                fill="currentColor"
-                className="bi bi-chevron-left"
-                viewBox="0 0 16 16"
-              >
-                <title>Précédent</title>
-                <path
-                  fillRule="evenodd"
-                  d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"
-                />
-              </svg>
+              <ChevronRight size={24} title="Suivant" />
             </a>
           </span>
         </h4>

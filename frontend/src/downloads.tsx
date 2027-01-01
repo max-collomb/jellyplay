@@ -11,6 +11,7 @@ import ProgressBar from 'react-bootstrap/ProgressBar';
 import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
 import Stack from 'react-bootstrap/Stack';
+import { ArrowRight, CloudDownload, Download, Eye, EyeSlash, HddRack, Rss, XCircleFill } from 'react-bootstrap-icons';
 
 import { ctx, renderFileSize, renderRelativeTimeString } from './common';
 import ImportDownloadForm from './import-download-form';
@@ -249,7 +250,9 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
             <Card className="download-card" key={prefix}>
               <Stack direction="horizontal" gap={3}>
                 {hasAutoId && groupCanBeImported && !showAllImportButtons ? (
-                  <div
+                  <button
+                    type="button"
+                    data-focus-key={`downloads-1-${groupedDownloads[prefix][0].autoId?.tmdbId}`}
                     key={groupedDownloads[prefix][0].autoId?.tmdbId}
                     className="media-card movie"
                     onClick={() =>
@@ -269,7 +272,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                           : { background: 'rgba(255,255,255,0.025)' }
                       }
                     />
-                  </div>
+                  </button>
                 ) : null}
                 <Card.Body>
                   <div className="d-flex">
@@ -281,19 +284,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                     <span
                       className={`me-3 align-self-center flex-shrink-0${hasAutoId && groupCanBeImported && !showAllImportButtons ? '' : ' d-none'}`}
                     >
-                      <svg
-                        aria-hidden="true"
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="24"
-                        height="24"
-                        fill="currentColor"
-                        viewBox="0 0 16 16"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"
-                        />
-                      </svg>
+                      <ArrowRight size={24} aria-hidden="true" />
                     </span>
                     <span
                       className={`align-self-center flex-grow-1 text-truncate${hasAutoId && groupCanBeImported && !showAllImportButtons ? '' : ' invisible'}`}
@@ -305,7 +296,9 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                       className={`align-self-center pe-2 ${!groupCanBeImported || showAllImportButtons || tvshowExists ? 'd-none' : ''}`}
                     >
                       {[0, 10, 12, 16, 18, 999].map((a) => (
-                        <a
+                        <button
+                          type="button"
+                          disabled={!ctx.user?.admin}
                           key={a}
                           className={`audience-link ${groupedDownloads[prefix][0].autoId?.audience === a ? '' : 'inactive'} p-1${ctx.user?.admin ? '' : ' disabled'}`}
                           onClick={this.handleSetAudience.bind(
@@ -315,7 +308,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                           )}
                         >
                           <img src={`/images/classification/${a}.svg`} alt={`-${a}`} width="20" />
-                        </a>
+                        </button>
                       ))}
                     </div>
                     <Dropdown as={ButtonGroup}>
@@ -329,18 +322,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                             : this.handleImportDownloadClick.bind(this, groupedDownloads[prefix])
                         }
                       >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          fill="currentColor"
-                          className="bi bi-download"
-                          viewBox="0 0 16 16"
-                        >
-                          <title>Télécharger</title>
-                          <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z" />
-                          <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z" />
-                        </svg>
+                        <Download size={16} title="Télécharger" />
                         &ensp;
                         {hasAutoId ? 'Importer' : 'Identifier et importer'}
                         {groupIsBeingImported ? <Spinner animation="border" size="sm" className="ms-2" /> : null}
@@ -387,7 +369,9 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
             <Card className={`download-card${groupedDownloads[prefix].length > 1 ? ' grouped' : ''}`} key={path}>
               <Stack direction="horizontal">
                 {hasAutoId ? (
-                  <div
+                  <button
+                    type="button"
+                    data-focus-key={`downloads-2-${download.autoId?.tmdbId}`}
                     key={download.autoId?.tmdbId}
                     className="media-card movie"
                     onClick={() =>
@@ -405,7 +389,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                           : { background: 'rgba(255,255,255,0.025)' }
                       }
                     />
-                  </div>
+                  </button>
                 ) : null}
                 <Card.Body>
                   <div className="d-flex overflow-hidden">
@@ -413,19 +397,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                       {path}
                     </span>
                     <span className={`mx-3 flex-shrink-0${hasAutoId ? '' : ' d-none'}`}>
-                      <svg
-                        aria-hidden="true"
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="24"
-                        height="24"
-                        fill="currentColor"
-                        viewBox="0 0 16 16"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"
-                        />
-                      </svg>
+                      <ArrowRight size={24} aria-hidden="true" />
                     </span>
                     <span
                       className={`text-truncate flex-shrink-0${hasAutoId ? '' : ' d-none'}`}
@@ -458,17 +430,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                           title="Supprimer (re-télécharger)"
                           disabled={!ctx.user?.admin}
                         >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="24"
-                            height="24"
-                            fill="currentColor"
-                            className="bi bi-x-circle-fill"
-                            viewBox="0 0 16 16"
-                          >
-                            <title>Fermer</title>
-                            <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293 5.354 4.646z" />
-                          </svg>
+                          <XCircleFill size={24} title="Fermer" />
                         </Button>
                       </>
                     ) : (
@@ -493,13 +455,15 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                               className={`align-self-center pe-2 ${showImportButton && !tvshowExists && isNew ? '' : 'd-none'}`}
                             >
                               {[0, 10, 12, 16, 18, 999].map((a) => (
-                                <a
+                                <button
+                                  type="button"
+                                  disabled={!ctx.user?.admin}
                                   key={a}
                                   className={`audience-link ${download.autoId?.audience === a ? '' : 'inactive'} p-1${ctx.user?.admin ? '' : ' disabled'}`}
                                   onClick={this.handleSetAudience.bind(this, isBeingImported ? [] : [download], a)}
                                 >
                                   <img src={`/images/classification/${a}.svg`} alt={`-${a}`} width="20" />
-                                </a>
+                                </button>
                               ))}
                             </div>
                             <Dropdown as={ButtonGroup} className={showImportButton ? '' : 'd-none'}>
@@ -513,18 +477,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                                     : this.handleImportDownloadClick.bind(this, [download])
                                 }
                               >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  width="16"
-                                  height="16"
-                                  fill="currentColor"
-                                  className="bi bi-download"
-                                  viewBox="0 0 16 16"
-                                >
-                                  <title>Télécharger</title>
-                                  <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z" />
-                                  <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z" />
-                                </svg>
+                                <Download size={16} title="Télécharger" />
                                 &ensp;
                                 {hasAutoId ? 'Importer' : 'Identifier et importer'}
                                 {isBeingImported ? <Spinner animation="border" size="sm" className="ms-2" /> : null}
@@ -572,18 +525,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
         <Col xs={6} className="p-3">
           <div className="border">
             <h5 className="my-3 text-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="48"
-                height="48"
-                fill="#555"
-                className="bi bi-cloud-download"
-                viewBox="0 0 16 16"
-              >
-                <title>Télécharger</title>
-                <path d="M4.406 1.342A5.53 5.53 0 0 1 8 0c2.69 0 4.923 2 5.166 4.579C14.758 4.804 16 6.137 16 7.773 16 9.569 14.502 11 12.687 11H10a.5.5 0 0 1 0-1h2.688C13.979 10 15 8.988 15 7.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 2.825 10.328 1 8 1a4.53 4.53 0 0 0-2.941 1.1c-.757.652-1.153 1.438-1.153 2.055v.448l-.445.049C2.064 4.805 1 5.952 1 7.318 1 8.785 2.23 10 3.781 10H6a.5.5 0 0 1 0 1H3.781C1.708 11 0 9.366 0 7.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383z" />
-                <path d="M7.646 15.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 14.293V5.5a.5.5 0 0 0-1 0v8.793l-2.146-2.147a.5.5 0 0 0-.708.708l3 3z" />
-              </svg>
+              <CloudDownload size={48} title="Télécharger" color="#555" />
               &emsp;Seedbox
             </h5>
             <Card className="download-card" key="0-refresh">
@@ -630,17 +572,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                           disabled={!ctx.user?.admin}
                           className="ms-3"
                         >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="16"
-                            height="16"
-                            fill="currentColor"
-                            className="bi bi-x-circle-fill"
-                            viewBox="0 0 16 16"
-                          >
-                            <title>Fermer</title>
-                            <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293 5.354 4.646z" />
-                          </svg>
+                          <XCircleFill size={16} title="Fermer" />
                         </Button>
                       </span>
                     )}
@@ -651,18 +583,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
           </div>
           <div className="mt-5 border">
             <h5 className="my-3 text-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="48"
-                height="48"
-                fill="#555"
-                className="bi bi-rss"
-                viewBox="0 0 16 16"
-              >
-                <title>Flux</title>
-                <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z" />
-                <path d="M5.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m-3-8.5a1 1 0 0 1 1-1c5.523 0 10 4.477 10 10a1 1 0 1 1-2 0 8 8 0 0 0-8-8 1 1 0 0 1-1-1m0 4a1 1 0 0 1 1-1 6 6 0 0 1 6 6 1 1 0 1 1-2 0 4 4 0 0 0-4-4 1 1 0 0 1-1-1" />
-              </svg>
+              <Rss size={48} title="Flux" color="#555" />
               &emsp;Filtres RSS
             </h5>
             {(filters || []).map((filter) => (
@@ -687,18 +608,7 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
         <Col xs={6} className="p-3 ps-0">
           <div className="border">
             <h5 className="my-3 text-center">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="48"
-                height="48"
-                fill="#555"
-                className="bi bi-hdd-rack"
-                viewBox="0 0 16 16"
-              >
-                <title>Stockage</title>
-                <path d="M4.5 5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1zM3 4.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 7a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm-2.5.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z" />
-                <path d="M2 2a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h1v2H2a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2h-1V7h1a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H2zm13 2v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1zm0 7v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1zm-3-4v2H4V7h8z" />
-              </svg>
+              <HddRack size={48} title="Stockage" color="#555" />
               &emsp;NAS
             </h5>
             <Card className="download-card" key="0-refresh">
@@ -710,52 +620,14 @@ export default class Downloads extends React.Component<DownloadsProps, Downloads
                     onClick={() => ctx.apiClient.checkSeedbox()}
                     title="Télécharger nouveaux fichiers depuis la seedbox"
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      fill="currentColor"
-                      className="bi bi-cloud-download"
-                      viewBox="0 0 16 16"
-                    >
-                      <title>Télécharger</title>
-                      <path d="M4.406 1.342A5.53 5.53 0 0 1 8 0c2.69 0 4.923 2 5.166 4.579C14.758 4.804 16 6.137 16 7.773 16 9.569 14.502 11 12.687 11H10a.5.5 0 0 1 0-1h2.688C13.979 10 15 8.988 15 7.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 2.825 10.328 1 8 1a4.53 4.53 0 0 0-2.941 1.1c-.757.652-1.153 1.438-1.153 2.055v.448l-.445.049C2.064 4.805 1 5.952 1 7.318 1 8.785 2.23 10 3.781 10H6a.5.5 0 0 1 0 1H3.781C1.708 11 0 9.366 0 7.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383z" />
-                      <path d="M7.646 15.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 14.293V5.5a.5.5 0 0 0-1 0v8.793l-2.146-2.147a.5.5 0 0 0-.708.708l3 3z" />
-                    </svg>
+                    <CloudDownload size={16} title="Télécharger" />
                   </Button>
                   <Button
                     variant="dark"
                     onClick={() => this.setState({ showAllDownloads: !showAllDownloads })}
                     title={showAllDownloads ? 'Afficher seulement les nouveaux' : 'Afficher tout'}
                   >
-                    {showAllDownloads ? (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        fill="currentColor"
-                        className="bi bi-eye"
-                        viewBox="0 0 16 16"
-                      >
-                        <title>Vu</title>
-                        <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z" />
-                        <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z" />
-                      </svg>
-                    ) : (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        fill="currentColor"
-                        className="bi bi-eye-slash"
-                        viewBox="0 0 16 16"
-                      >
-                        <title>Non vu</title>
-                        <path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7.028 7.028 0 0 0-2.79.588l.77.771A5.944 5.944 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.134 13.134 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755-.165.165-.337.328-.517.486l.708.709z" />
-                        <path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829l.822.822zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829z" />
-                        <path d="M3.35 5.47c-.18.16-.353.322-.518.487A13.134 13.134 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7.029 7.029 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12-.708.708z" />
-                      </svg>
-                    )}
+                    {showAllDownloads ? <Eye size={16} title="Vu" /> : <EyeSlash size={16} title="Non vu" />}
                   </Button>
                 </ButtonGroup>
               </Card.Body>

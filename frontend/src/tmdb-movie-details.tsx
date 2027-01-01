@@ -5,6 +5,7 @@ import React from 'react';
 import Spinner from 'react-bootstrap/Spinner';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
+import { ArrowLeft, BookmarkPlusFill } from 'react-bootstrap-icons';
 import { ctx } from './common';
 import Rating from './rating';
 import TmdbCasting from './tmdb-casting';
@@ -238,7 +239,13 @@ export default class TmdbMovieDetails extends React.Component<TmdbMovieDetailsPr
     for (const genre of genres) {
       links.push(
         <span className="genre" key={genre}>
-          <a href="#" onClick={() => ctx.eventBus.emit('set-search', { search: `genre:${genre}` })}>
+          <a
+            href="#"
+            onClick={(event) => {
+              event.preventDefault();
+              ctx.eventBus.emit('set-search', { search: `genre:${genre}` });
+            }}
+          >
             {genre}
           </a>
         </span>,
@@ -276,23 +283,10 @@ export default class TmdbMovieDetails extends React.Component<TmdbMovieDetailsPr
             className="link-light"
             onClick={(evt) => {
               evt.preventDefault();
-              window.history.back();
+              ctx.router.back();
             }}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              fill="currentColor"
-              className="bi bi-arrow-left"
-              viewBox="0 0 16 16"
-            >
-              <title>Retour</title>
-              <path
-                fillRule="evenodd"
-                d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"
-              />
-            </svg>
+            <ArrowLeft size={32} title="Retour" />
           </a>
         </div>
         <div className="media-poster">
@@ -323,21 +317,7 @@ export default class TmdbMovieDetails extends React.Component<TmdbMovieDetailsPr
                 className={`btn me-3 ${isWished ? 'btn-danger' : 'btn-primary'}`}
                 onClick={this.handleWishListClick.bind(this, isWished ? 'remove' : 'add')}
               >
-                <svg
-                  style={{ verticalAlign: 'baseline' }}
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="40"
-                  height="40"
-                  fill="currentColor"
-                  className="bi bi-bookmark-plus-fill"
-                  viewBox="0 0 16 16"
-                >
-                  <title>Ajouter aux favoris</title>
-                  <path
-                    fillRule="evenodd"
-                    d="M2 15.5V2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v13.5a.5.5 0 0 1-.74.439L8 13.069l-5.26 2.87A.5.5 0 0 1 2 15.5zm6.5-11a.5.5 0 0 0-1 0V6H6a.5.5 0 0 0 0 1h1.5v1.5a.5.5 0 0 0 1 0V7H10a.5.5 0 0 0 0-1H8.5V4.5z"
-                  />
-                </svg>
+                <BookmarkPlusFill size={40} title="Ajouter aux favoris" style={{ verticalAlign: 'baseline' }} />
                 <span className="d-inline-block ms-3">
                   {isWished ? 'Retirer de ma' : 'Ajouter à ma'}
                   <br />

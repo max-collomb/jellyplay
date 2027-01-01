@@ -21,14 +21,15 @@ V2.0
 [x] Suppression YGG
 [x] Nouveau dossier `shared` avec les contracts / codes communs à `api` et `frontend`
 [x] Identification et import automatique après téléchargement d'un film / épisode
-[ ] [frontend] Meilleur gestion du scroll au retour arrière (utilisation )
-[ ] [frontend] navigation avec les flèches du clavier + entrée + back
+[x] [frontend] navigation avec les flèches du clavier + entrée + back
+[ ] [frontend] mode plein écran : bouton F11 et `browserHome` si possible. zoom à 200% si 4k
 [ ] [frontend] améliorer l'affichage sur mobile
 [ ] Envoyer un signal WOL au nas (si réseau local)
 [ ] Afficher plus de détails sur un épisode de série (invités ?)
 [ ] Rechargement auto des métadonnées d'un film / d'une série si plus vielles que 30j ou date inexistante
 [ ] Modernisation visuelle
 [ ] Intégration Seerr / Sonarr / Radarr à étudier
+[ ] [frontend] Meilleur gestion du scroll au retour arrière (je n'arrive plus à reproduire)
 
 [ ] Navigation hors ligne avec cache du catalogue côté client OU mode dégradé intégré au client Electron
 [ ] "Copier en local" un film / une saison et "Copier et lire" (option)

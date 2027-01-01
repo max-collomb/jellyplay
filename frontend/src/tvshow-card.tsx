@@ -1,7 +1,7 @@
 import { SeenStatus } from '@jellyplay/shared/enums';
 import type { DbTvshow, Episode, UserEpisodeStatus, UserTvshowStatus } from '@jellyplay/shared/models/tvshow';
 import React from 'react';
-
+import { EyeSlash, Film, PinAngle, PlayFill } from 'react-bootstrap-icons';
 import {
   ctx,
   getEpisodeByFilename,
@@ -137,7 +137,9 @@ export default class TvShows extends React.Component<TvShowCardProps, TvShowCard
     }
     posterPath = posterPath || tvshow.posterPath;
     return (
-      /* <React.Fragment> */ <div
+      <button
+        type="button"
+        data-focus-key={`tvshow-card-1-${tvshow.tmdbid}`}
         className={`flex-shrink-0 media-card portrait${ctx.user?.admin && (tvshow.audience === 999) ? ' audience-not-set' : ''}`}
         onClick={this.handleClick.bind(this)}
       >
@@ -146,29 +148,11 @@ export default class TvShows extends React.Component<TvShowCardProps, TvShowCard
             <img src={`/images/posters_w342${posterPath}`} alt={tvshow.title} width="342" height="513" loading="lazy" />
           ) : (
             <span className="no-poster-picture">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="100"
-                height="100"
-                fill="currentColor"
-                className="bi bi-film"
-                viewBox="0 0 16 16"
-              >
-                <title>Films</title>
-                <path d="M0 1a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V1zm4 0v6h8V1H4zm8 8H4v6h8V9zM1 1v2h2V1H1zm2 3H1v2h2V4zM1 7v2h2V7H1zm2 3H1v2h2v-2zm-2 3v2h2v-2H1zM15 1h-2v2h2V1zm-2 3v2h2V4h-2zm2 3h-2v2h2V7zm-2 3v2h2v-2h-2zm2 3h-2v2h2v-2z" />
-              </svg>
+              <Film size={100} title="Films" />
             </span>
           )}
           <b onClick={this.handlePlayTvshow.bind(this)} className={ctx.hasHover ? '' : 'd-none'}>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="currentColor"
-              className="bi bi-play-circle-fill"
-              viewBox="0 0 16 16"
-            >
-              <title>Lire</title>
-              <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z" />
-            </svg>
+            <PlayFill size="100%" className="h-auto" title="Lire" />
           </b>
           <i className={ctx.hasHover ? '' : 'd-none'}>
             <em
@@ -179,18 +163,7 @@ export default class TvShows extends React.Component<TvShowCardProps, TvShowCard
                 userStatus?.currentStatus === SeenStatus.wontSee ? SeenStatus.unknown : SeenStatus.wontSee,
               )}
             >
-              <svg
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="currentColor"
-                width="20"
-                height="20"
-                viewBox="0 0 16 16"
-              >
-                <path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7.028 7.028 0 0 0-2.79.588l.77.771A5.944 5.944 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.134 13.134 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755-.165.165-.337.328-.517.486l.708.709z" />
-                <path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829l.822.822zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829z" />
-                <path d="M3.35 5.47c-.18.16-.353.322-.518.487A13.134 13.134 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7.029 7.029 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12-.708.708z" />
-              </svg>
+              <EyeSlash size={20} aria-hidden="true" />
             </em>
             <em
               title="A voir"
@@ -200,16 +173,7 @@ export default class TvShows extends React.Component<TvShowCardProps, TvShowCard
                 userStatus?.currentStatus === SeenStatus.toSee ? SeenStatus.unknown : SeenStatus.toSee,
               )}
             >
-              <svg
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="currentColor"
-                width="20"
-                height="20"
-                viewBox="0 0 16 16"
-              >
-                <path d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146zm.122 2.112v-.002.002zm0-.002v.002a.5.5 0 0 1-.122.51L6.293 6.878a.5.5 0 0 1-.511.12H5.78l-.014-.004a4.507 4.507 0 0 0-.288-.076 4.922 4.922 0 0 0-.765-.116c-.422-.028-.836.008-1.175.15l5.51 5.509c.141-.34.177-.753.149-1.175a4.924 4.924 0 0 0-.192-1.054l-.004-.013v-.001a.5.5 0 0 1 .12-.512l3.536-3.535a.5.5 0 0 1 .532-.115l.096.022c.087.017.208.034.344.034.114 0 .23-.011.343-.04L9.927 2.028c-.029.113-.04.23-.04.343a1.779 1.779 0 0 0 .062.46z" />
-              </svg>
+              <PinAngle size={20} aria-hidden="true" />
             </em>
           </i>
           {progress}
@@ -221,7 +185,7 @@ export default class TvShows extends React.Component<TvShowCardProps, TvShowCard
             <span className="infos d-flex justify-content-center">{infos}</span>
           </div>
         </div>
-      </div>
+      </button>
     );
   }
 }

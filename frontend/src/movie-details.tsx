@@ -6,6 +6,7 @@ import Dropdown from 'react-bootstrap/Dropdown';
 import Spinner from 'react-bootstrap/Spinner';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
+import { ArrowLeft, Check2, EyeSlash, PlayFill } from 'react-bootstrap-icons';
 import Casting from './casting';
 import {
   ctx,
@@ -240,7 +241,13 @@ export default class MovieDetails extends React.Component<MovieDetailsProps, Mov
     for (const genre of genres) {
       links.push(
         <span className="genre" key={genre}>
-          <a href="#" onClick={() => ctx.eventBus.emit('set-search', { search: `genre:${genre}` })}>
+          <a
+            href="#"
+            onClick={(event) => {
+              event.preventDefault();
+              ctx.eventBus.emit('set-search', { search: `genre:${genre}` });
+            }}
+          >
             {genre}
           </a>
         </span>,
@@ -259,7 +266,7 @@ export default class MovieDetails extends React.Component<MovieDetailsProps, Mov
             href="#"
             onClick={(evt) => {
               evt.preventDefault();
-              window.history.back();
+              ctx.router.back();
             }}
           >
             Retour
@@ -296,23 +303,10 @@ export default class MovieDetails extends React.Component<MovieDetailsProps, Mov
             style={{ zIndex: 1 }}
             onClick={(evt) => {
               evt.preventDefault();
-              window.history.back();
+              ctx.router.back();
             }}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              fill="currentColor"
-              className="bi bi-arrow-left"
-              viewBox="0 0 16 16"
-            >
-              <title>Retour</title>
-              <path
-                fillRule="evenodd"
-                d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"
-              />
-            </svg>
+            <ArrowLeft size={32} title="Retour" />
           </a>
         </div>
         <div className="media-poster">
@@ -321,15 +315,7 @@ export default class MovieDetails extends React.Component<MovieDetailsProps, Mov
             style={{ backgroundImage: movie.posterPath ? `url(/images/posters_w780${movie.posterPath})` : '' }}
           >
             <b onClick={this.handleClick.bind(this)} className={ctx.hasHover ? '' : 'd-none'}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="currentColor"
-                className="bi bi-play-circle-fill"
-                viewBox="0 0 16 16"
-              >
-                <title>Lire</title>
-                <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z" />
-              </svg>
+              <PlayFill size="100%" className="h-auto" title="Lire" />
             </b>
             {getMovieProgress(movie)}
           </span>
@@ -350,10 +336,7 @@ export default class MovieDetails extends React.Component<MovieDetailsProps, Mov
             <div className="actions pb-3">
               {movie.rating ? <Rating value={movie.rating} type="movie" tmdbid={movie.tmdbid} /> : undefined}
               <a href="#" className="link-light me-3" onClick={this.handleClick.bind(this)}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
-                  <title>Lire</title>
-                  <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z" />
-                </svg>
+                <PlayFill size={40} title="Lire" />
               </a>
               <a
                 href="#"
@@ -364,10 +347,7 @@ export default class MovieDetails extends React.Component<MovieDetailsProps, Mov
                 )}
                 title="Vu"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
-                  <title>Vu</title>
-                  <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z" />
-                </svg>
+                <Check2 size={40} title="Vu" />
               </a>
               <a
                 href="#"
@@ -378,12 +358,7 @@ export default class MovieDetails extends React.Component<MovieDetailsProps, Mov
                 )}
                 title="Pas intéressé"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
-                  <title>Pas intéressé</title>
-                  <path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7.028 7.028 0 0 0-2.79.588l.77.771A5.944 5.944 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.134 13.134 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755-.165.165-.337.328-.517.486l.708.709z" />
-                  <path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829l.822.822zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829z" />
-                  <path d="M3.35 5.47c-.18.16-.353.322-.518.487A13.134 13.134 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7.029 7.029 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12-.708.708z" />
-                </svg>
+                <EyeSlash size={40} title="Pas intéressé" />
               </a>
               <Dropdown className="d-inline-block">
                 <Dropdown.Toggle as={MoreToggle} />
@@ -391,13 +366,15 @@ export default class MovieDetails extends React.Component<MovieDetailsProps, Mov
                   <Dropdown.Header>Audience</Dropdown.Header>
                   <Dropdown.Item as={MultiItem}>
                     {[0, 10, 12, 16, 18, 999].map((a) => (
-                      <a
+                      <button
+                        type="button"
+                        disabled={!ctx.user?.admin}
                         key={a}
                         className={`audience-link p-2${ctx.user?.admin ? '' : ' disabled'}`}
                         onClick={this.handleSetAudience.bind(this, a)}
                       >
                         <img src={`/images/classification/${a}.svg`} alt={`-${a}`} width="20" />
-                      </a>
+                      </button>
                     ))}
                   </Dropdown.Item>
                   <Dropdown.Divider />

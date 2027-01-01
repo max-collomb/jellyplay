@@ -1,4 +1,5 @@
 type RouteState = {
+  focusKey?: string;
   search?: string;
   tabKey?: string | null;
   windowScrollPosition?: number;
@@ -30,7 +31,7 @@ export class Router {
     this.routes = [];
     this.currentRoute = { name: 'home', state: {} };
     window.addEventListener('hashchange', this.onHashChanged.bind(this));
-    window.location.hash = '';
+    window.history.replaceState({ depth: 0 }, '', location.pathname + location.search);
   }
 
   add(name: string, url: string) {
@@ -48,7 +49,7 @@ export class Router {
       let url: string;
       url = route.url;
       if (this.currentRoute.id) url = url.replace(':id', this.currentRoute.id.toString());
-      window.history.replaceState({}, '', `#${url}/state/${JSON.stringify(this.currentRoute.state)}`);
+      window.history.replaceState(history.state, '', `#${url}/state/${JSON.stringify(this.currentRoute.state)}`);
     }
   }
 
@@ -74,9 +75,19 @@ export class Router {
     }
   }
 
+  private depth = 0;
+
+  back() {
+    if (this.depth > 0) window.history.back();
+    else if (this.currentRoute.name !== 'home') location.replace('#/home');
+  }
+
   onHashChanged(): void {
+    this.depth = history.state?.depth ?? this.depth + 1;
+    history.replaceState({ ...history.state, depth: this.depth }, '');
     const url = window.location.hash.slice(1) || '/';
     this.currentRoute = this.resolveRoute(url);
+    if (this.currentRoute.state) this.currentRoute.state.focusKey = history.state?.focusKey;
     eventBus.emit('hash-changed', { route: this.currentRoute });
   }
 

@@ -109,8 +109,8 @@ html[data-bs-theme="dark"] .form-control:focus {
   box-shadow: 0 0 0 0.25rem #77777740;
 }
 
-/*html[data-bs-theme="dark"] .link-light:focus,*/
-html[data-bs-theme="dark"] .link-light:hover {
+html[data-bs-theme="dark"] .link-light:hover,
+.link-light:hover > svg {
   color: rgb(50, 203, 255);
 }
 
@@ -473,7 +473,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 span.poster .progress-bar,
-div.media-card .progress-bar {
+.media-card .progress-bar {
   position: absolute;
   bottom: 0px;
   right: 0;
@@ -513,8 +513,7 @@ div.media-card .progress-bar {
 }
 
 .media-details .actions .active,
-.media-details .actions .active:focus,
-.media-details .actions .active:hover {
+.media-details .actions .active > svg {
   color: rgb(209, 71, 71);
 }
 
@@ -704,4 +703,61 @@ html[data-bs-theme="dark"] .download-card.grouped {
 }
 .download-card .media-card + .card-body {
   width: calc(100% - 73px);
+}
+
+html[data-bs-theme] body.keyboard-nav :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 3px #070d18,
+    0 0 0 9px #168aff,
+    0 0 20px 8px #007bff99;
+  scroll-margin: 12px;
+  scroll-margin-top: 76px;
+}
+html[data-bs-theme] body.keyboard-nav :is(.dropdown-menu, .offcanvas) :focus-visible {
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 7px #168aff;
+}
+html[data-bs-theme] body.keyboard-nav .media-card.audience-not-set:focus-visible {
+  --focus-base: #cb2b2b;
+  box-shadow:
+    0 0 0 3px #cb2b2b,
+    0 0 0 9px #168aff;
+}
+/* Keep the outer ring inside the carousel's half-em card margin. */
+html[data-bs-theme] body.keyboard-nav .overflow-auto > .media-card:focus-visible {
+  outline-width: 2px;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--focus-base, #070d18),
+    0 0 0 6px #168aff,
+    0 0 14px 4px #007bff99;
+}
+body.keyboard-nav a:has(> svg:only-child) {
+  display: inline-flex;
+  vertical-align: middle;
+}
+html[data-bs-theme] body.keyboard-nav :is(a, button):has(> svg:only-child):focus-visible {
+  outline: 3px solid #65caff;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+html[data-bs-theme] body.keyboard-nav .media-card:focus-visible .poster {
+  filter: none;
+}
+html[data-bs-theme] body.keyboard-nav .media-card:focus-visible :is(.title, .rating, .infos) {
+  opacity: 1;
+}
+
+:where(button[data-focus-key], button.audience-link) {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: inherit;
+  border: none;
+  display: block;
+}
+button.audience-link {
+  display: inline-block;
 }

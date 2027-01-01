@@ -9,10 +9,10 @@ type CreditItem = {
 };
 
 import React from 'react';
-
 import Spinner from 'react-bootstrap/Spinner';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
+import { ArrowLeft } from 'react-bootstrap-icons';
 import { ctx } from './common';
 import Rating from './rating';
 import type { PersonWithCredits } from './tmdb-client';
@@ -114,7 +114,13 @@ export default class TmdbPersonDetails extends React.Component<TmdbPersonDetails
     return (
       <div className="d-flex flex-wrap mt-3">
         {movies.map((movie) => (
-          <div key={movie.id} className="media-card movie" onClick={this.handleMovieClick.bind(this, movie.id)}>
+          <button
+            type="button"
+            data-focus-key={`tmdb-person-details-1-${movie.id}`}
+            key={movie.id}
+            className="media-card movie"
+            onClick={this.handleMovieClick.bind(this, movie.id)}
+          >
             <span
               className="poster"
               style={{ backgroundImage: `url(${ctx.tmdbClient?.baseUrl}w342${movie.poster_path})` }}
@@ -128,7 +134,7 @@ export default class TmdbPersonDetails extends React.Component<TmdbPersonDetails
                 </span>
               </div>
             </div>
-          </div>
+          </button>
         ))}
       </div>
     );
@@ -138,7 +144,13 @@ export default class TmdbPersonDetails extends React.Component<TmdbPersonDetails
     return (
       <div className="d-flex flex-wrap mt-3">
         {tvshows.map((tvshow) => (
-          <div key={tvshow.id} className="media-card movie" onClick={this.handleTvshowClick.bind(this, tvshow.id)}>
+          <button
+            type="button"
+            data-focus-key={`tmdb-person-details-2-${tvshow.id}`}
+            key={tvshow.id}
+            className="media-card movie"
+            onClick={this.handleTvshowClick.bind(this, tvshow.id)}
+          >
             <span
               className="poster"
               style={{ backgroundImage: `url(${ctx.tmdbClient?.baseUrl}w342${tvshow.poster_path})` }}
@@ -152,7 +164,7 @@ export default class TmdbPersonDetails extends React.Component<TmdbPersonDetails
                 </span>
               </div>
             </div>
-          </div>
+          </button>
         ))}
       </div>
     );
@@ -231,23 +243,10 @@ export default class TmdbPersonDetails extends React.Component<TmdbPersonDetails
             className="link-light"
             onClick={(evt) => {
               evt.preventDefault();
-              window.history.back();
+              ctx.router.back();
             }}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              fill="currentColor"
-              className="bi bi-arrow-left"
-              viewBox="0 0 16 16"
-            >
-              <title>Retour</title>
-              <path
-                fillRule="evenodd"
-                d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"
-              />
-            </svg>
+            <ArrowLeft size={32} title="Retour" />
           </a>
         </div>
         <div className="media-poster">

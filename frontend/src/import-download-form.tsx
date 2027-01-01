@@ -10,6 +10,7 @@ import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
 import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
+import { InfoLg, XLg } from 'react-bootstrap-icons';
 
 import { ctx, generateFilename, generateFoldername, parseFilename, searchCandidates } from './common';
 
@@ -201,7 +202,9 @@ export default class ImportDownloadForm extends React.Component<ImportDownloadFo
       candidatesElement = (
         <div className="d-flex flex-wrap justify-content-evenly mt-3">
           {movieCandidates.map((candidate) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`import-download-form-1-${candidate.id}`}
               key={candidate.id}
               className={`media-card movie ${selectedMovieCandidate?.id === candidate.id ? 'selected' : ''}`}
               onClick={this.handleMovieCandidateClick.bind(this, candidate)}
@@ -218,7 +221,7 @@ export default class ImportDownloadForm extends React.Component<ImportDownloadFo
                   {candidate.id}
                 </span>
               </span>
-            </div>
+            </button>
           ))}
         </div>
       );
@@ -226,7 +229,9 @@ export default class ImportDownloadForm extends React.Component<ImportDownloadFo
       candidatesElement = (
         <div className="d-flex flex-wrap justify-content-evenly mt-3">
           {tvshowCandidates.map((candidate) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`import-download-form-2-${candidate.id}`}
               key={candidate.id}
               className={`media-card movie ${selectedTvshowCandidate?.id === candidate.id ? 'selected' : ''}`}
               onClick={this.handleTvshowCandidateClick.bind(this, candidate)}
@@ -243,7 +248,7 @@ export default class ImportDownloadForm extends React.Component<ImportDownloadFo
                   {candidate.id}
                 </span>
               </span>
-            </div>
+            </button>
           ))}
         </div>
       );
@@ -306,17 +311,12 @@ export default class ImportDownloadForm extends React.Component<ImportDownloadFo
                   style={{ width: '4rem' }}
                   disabled={mediaType !== 'movie'}
                 />
-                <Button variant="outline-secondary" onClick={this.handleClearYear.bind(this)}>
-                  <svg
-                    aria-hidden="true"
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="20"
-                    height="20"
-                    fill="currentColor"
-                    viewBox="0 0 16 16"
-                  >
-                    <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z" />
-                  </svg>
+                <Button
+                  variant="outline-secondary"
+                  aria-label="Effacer l’année"
+                  onClick={this.handleClearYear.bind(this)}
+                >
+                  <XLg size={20} aria-hidden="true" />
                 </Button>
               </InputGroup>
             </Col>
@@ -342,17 +342,7 @@ export default class ImportDownloadForm extends React.Component<ImportDownloadFo
                     variant={showRawMediaInfo ? 'secondary' : 'outline-secondary'}
                     onClick={this.handleShowRawMediaInfoClick.bind(this)}
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      fill="currentColor"
-                      className="bi bi-info-lg"
-                      viewBox="0 0 16 16"
-                    >
-                      <title>Informations</title>
-                      <path d="m9.708 6.075-3.024.379-.108.502.595.108c.387.093.464.232.38.619l-.975 4.577c-.255 1.183.14 1.74 1.067 1.74.72 0 1.554-.332 1.933-.789l.116-.549c-.263.232-.65.325-.905.325-.363 0-.494-.255-.402-.704l1.323-6.208Zm.091-2.755a1.32 1.32 0 1 1-2.64 0 1.32 1.32 0 0 1 2.64 0Z" />
-                    </svg>
+                    <InfoLg size={16} title="Informations" />
                   </Button>
                 </InputGroup>
               ) : (
@@ -377,24 +367,14 @@ export default class ImportDownloadForm extends React.Component<ImportDownloadFo
                     variant={showRawMediaInfo ? 'secondary' : 'outline-secondary'}
                     onClick={this.handleShowRawMediaInfoClick.bind(this)}
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      fill="currentColor"
-                      className="bi bi-info-lg"
-                      viewBox="0 0 16 16"
-                    >
-                      <title>Informations</title>
-                      <path d="m9.708 6.075-3.024.379-.108.502.595.108c.387.093.464.232.38.619l-.975 4.577c-.255 1.183.14 1.74 1.067 1.74.72 0 1.554-.332 1.933-.789l.116-.549c-.263.232-.65.325-.905.325-.363 0-.494-.255-.402-.704l1.323-6.208Zm.091-2.755a1.32 1.32 0 1 1-2.64 0 1.32 1.32 0 0 1 2.64 0Z" />
-                    </svg>
+                    <InfoLg size={16} title="Informations" />
                   </Button>
                 </InputGroup>
               )}
             </Col>
             <Col md="auto">
               <Button onClick={this.handleImportClick.bind(this)}>Importer</Button>
-              <Button variant="link" onClick={this.handleCancelClick.bind(this)}>
+              <Button variant="link" data-cancel="" onClick={this.handleCancelClick.bind(this)}>
                 Annuler
               </Button>
             </Col>

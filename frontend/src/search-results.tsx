@@ -4,6 +4,7 @@ import type { DbTvshow } from '@jellyplay/shared/models/tvshow';
 import uFuzzy from '@leeoniya/ufuzzy';
 import type { MovieResult, PersonResult, TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
+import { XLg } from 'react-bootstrap-icons';
 import { ctx } from './common';
 import Rating from './rating';
 import { tmdbClient } from './tmdb-client';
@@ -209,23 +210,15 @@ export default class SearchResults extends React.Component<SearchResultsProps, S
               onClose();
             }}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              fill="currentColor"
-              className="bi bi-x-lg"
-              viewBox="0 0 16 16"
-            >
-              <title>Fermer</title>
-              <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z" />
-            </svg>
+            <XLg size={32} title="Fermer" />
           </a>
         </div>
         <h4 className={`${movieResults.length + tmdbMovieResults.length > 0 ? '' : 'd-none'} section-title`}>Films</h4>
         <div className={`${movieResults.length + tmdbMovieResults.length > 0 ? 'd-flex' : 'd-none'} flex-wrap mt-3`}>
           {movieResults.map((movie) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`search-results-1-${movie.tmdbid}`}
               key={movie.tmdbid}
               className="media-card movie"
               onClick={this.handleCardClick.bind(this, 'movie', movie.tmdbid)}
@@ -240,10 +233,12 @@ export default class SearchResults extends React.Component<SearchResultsProps, S
                   </span>
                 </div>
               </div>
-            </div>
+            </button>
           ))}
           {tmdbMovieResults.map((movie) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`search-results-2-${movie.id}`}
               key={movie.id}
               className="media-card movie muted"
               onClick={this.handleCardClick.bind(this, 'movie', movie.id || 0)}
@@ -261,7 +256,7 @@ export default class SearchResults extends React.Component<SearchResultsProps, S
                   </span>
                 </div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
         <h4 className={`${tvshowResults.length + tmdbTvshowResults.length > 0 ? '' : 'd-none'} section-title`}>
@@ -269,7 +264,9 @@ export default class SearchResults extends React.Component<SearchResultsProps, S
         </h4>
         <div className={`${tvshowResults.length + tmdbTvshowResults.length > 0 ? 'd-flex' : 'd-none'} flex-wrap mt-3`}>
           {tvshowResults.map((tvshow) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`search-results-3-${tvshow.tmdbid}`}
               key={tvshow.tmdbid}
               className="media-card tvshow"
               onClick={this.handleCardClick.bind(this, 'tvshow', tvshow.tmdbid)}
@@ -285,10 +282,12 @@ export default class SearchResults extends React.Component<SearchResultsProps, S
                   {tvshow.episodes.length > 1 ? ' épisodes' : ' épisode'}
                 </span>
               </span>
-            </div>
+            </button>
           ))}
           {tmdbTvshowResults.map((tvshow) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`search-results-4-${tvshow.id}`}
               key={tvshow.id}
               className="media-card tvshow muted"
               onClick={this.handleCardClick.bind(this, 'tvshow', tvshow.id || 0)}
@@ -306,7 +305,7 @@ export default class SearchResults extends React.Component<SearchResultsProps, S
                   </span>
                 </div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
         <h4 className={`${creditResults.length + tmdbPersonResults.length > 0 ? '' : 'd-none'} section-title`}>
@@ -314,17 +313,21 @@ export default class SearchResults extends React.Component<SearchResultsProps, S
         </h4>
         <div className={`${creditResults.length + tmdbPersonResults.length > 0 ? 'd-flex' : 'd-none'} flex-wrap mt-3`}>
           {creditResults.map((credit) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`search-results-5-${credit.tmdbid}`}
               key={credit.tmdbid}
               className="media-card credit"
               onClick={this.handleCardClick.bind(this, 'credit', credit.tmdbid)}
             >
               <span className="poster" style={{ backgroundImage: `url(/images/profiles_w185${credit.profilePath})` }} />
               <span className="title">{credit.name}</span>
-            </div>
+            </button>
           ))}
           {tmdbPersonResults.map((person) => (
-            <div
+            <button
+              type="button"
+              data-focus-key={`search-results-6-${person.id}`}
               key={person.id}
               className="media-card credit muted"
               onClick={this.handleCardClick.bind(this, 'credit', person.id || 0)}
@@ -334,7 +337,7 @@ export default class SearchResults extends React.Component<SearchResultsProps, S
                 style={{ backgroundImage: `url(${ctx.tmdbClient?.baseUrl}w342${person.profile_path})` }}
               />
               <span className="title">{person.name}</span>
-            </div>
+            </button>
           ))}
         </div>
       </div>

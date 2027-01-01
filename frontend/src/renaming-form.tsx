@@ -77,7 +77,7 @@ export default class RenamingForm extends React.Component<RenamingFormProps, Ren
               <Button type="submit" className="mb-2" onClick={this.handleRenameClick.bind(this)}>
                 Renommer
               </Button>
-              <Button variant="link" className="mb-2" onClick={this.handleCancelClick.bind(this)}>
+              <Button variant="link" className="mb-2" data-cancel="" onClick={this.handleCancelClick.bind(this)}>
                 Annuler
               </Button>
             </Col>

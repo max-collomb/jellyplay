@@ -1,6 +1,6 @@
 import React from 'react';
-
 import Spinner from 'react-bootstrap/Spinner';
+import { PlayFill } from 'react-bootstrap-icons';
 
 import BrowserLink from './browser-link';
 import { ctx } from './common';
@@ -68,15 +68,7 @@ export default class YoutubeVideos extends React.Component<YoutubeVideosProps, Y
             >
               <span className="poster" style={{ backgroundImage: `url(${video.thumbnail})` }}>
                 <b>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="currentColor"
-                    className="bi bi-play-circle-fill"
-                    viewBox="0 0 16 16"
-                  >
-                    <title>Lire</title>
-                    <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z" />
-                  </svg>
+                  <PlayFill size="100%" className="h-auto" title="Lire" />
                 </b>
               </span>
               <span className="title" title={this.normalizeString(video.title)}>

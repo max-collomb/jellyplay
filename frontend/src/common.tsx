@@ -22,6 +22,7 @@ import {
 import type { MovieResult, TvResult } from 'moviedb-promise/dist/request-types';
 import React from 'react';
 
+import { ThreeDotsVertical } from 'react-bootstrap-icons';
 import { type ApiClient, apiClient } from './api-client';
 import { type EventBus, eventBus } from './event-bus';
 import { type Router, router } from './router';
@@ -82,16 +83,7 @@ export const MoreToggle = React.forwardRef<HTMLAnchorElement, CustomToggleProps>
         onClick(e);
       }}
     >
-      <svg
-        aria-hidden="true"
-        xmlns="http://www.w3.org/2000/svg"
-        width="40"
-        height="40"
-        fill="currentColor"
-        viewBox="0 0 16 16"
-      >
-        <path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" />
-      </svg>
+      <ThreeDotsVertical size={40} title="Options" />
       {children}
     </a>
   ),
