@@ -4,6 +4,7 @@ import { loadAuthConfig } from './auth.js';
 import { checkForUpdates, getPendingVersion, setupAutoUpdater, updateAndRestart } from './auto-updater.js';
 import { setupBasicAuthHeaders } from './basic-auth-headers.js';
 import { setupCode401Handler } from './code-401-handler.js';
+import { setupConnection } from './connection.js';
 import { ConnectionManager } from './connection-manager.js';
 import { ctx } from './context.js';
 import { setupDownloadHandler } from './download-handler.js';
@@ -33,11 +34,9 @@ const urls = [
   'http://nas.colors.ovh:3000/*',
   'https://jellyplay.synology.me:37230/*',
 ];
-const connectionManager = new ConnectionManager(
-  'http://192.168.0.99:3000/frontend/', // localAddress
-  'https://jellyplay.synology.me:37230/frontend/', // publicAddress
-);
-
+const local = 'http://192.168.0.99:3000/frontend/';
+const remote = 'https://jellyplay.synology.me:37230/frontend/';
+const connectionManager = new ConnectionManager(local, remote);
 if (process.platform === 'win32') {
   if (!app.requestSingleInstanceLock()) app.exit();
   ctx.mpvIpcSocket = '\\\\.\\pipe\\mpvsocket';
@@ -61,10 +60,7 @@ app.whenReady().then(async () => {
   await loadAuthConfig();
   if (!ctx.auth) return;
 
-  const url = app.isPackaged
-    ? await connectionManager.getOptimalServerUrl() // 'https://jellyplay.synology.me:37230/frontend/'
-    : 'http://127.0.0.1:3000/frontend/';
-  const mainWindow = await createWindow(url);
+  const mainWindow = await createWindow();
   setupWindowStatePersistence(mainWindow);
   setupProtocolsHandler(mainWindow);
   setupDownloadHandler(mainWindow);
@@ -73,7 +69,8 @@ app.whenReady().then(async () => {
   setupAutoUpdater(mainWindow);
   setupBasicAuthHeaders(urls);
 
-  // mode debug
+  if (app.isPackaged) await setupConnection(mainWindow, connectionManager, local, remote)();
+  else void mainWindow.loadURL('http://127.0.0.1:3000/frontend/');
   if (!app.isPackaged) {
     mainWindow.title += ' - unpackaged';
     mainWindow.webContents.openDevTools();

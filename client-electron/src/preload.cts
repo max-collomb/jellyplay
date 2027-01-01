@@ -33,3 +33,6 @@ declare global {
     _setPosition: (position: number) => void;
   }
 }
+if (globalThis.location.protocol === 'file:' && globalThis.location.pathname.endsWith('/offline.html')) {
+  contextBridge.exposeInMainWorld('nas', { action: (name: string) => ipcRenderer.invoke('nas-action', name) });
+}

@@ -7,29 +7,29 @@ export class ConnectionManager {
     this._publicAddress = publicAddress;
   }
 
-  public async getOptimalServerUrl(): Promise<string> {
+  public async getOptimalServerUrl(): Promise<string | null> {
     if (await this.isServerReachable(this._localAddress)) {
       return this._localAddress;
     }
-    return this._publicAddress;
+    return (await this.isServerReachable(this._publicAddress)) ? this._publicAddress : null;
   }
 
-  private async isServerReachable(url: string): Promise<boolean> {
+  public async isServerReachable(url: string): Promise<boolean> {
     try {
       // utilisation d'un AbortController pour gérer le timeout
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 1000); // 1 seconde timeout
+      const timeoutId = setTimeout(() => controller.abort(), url === this._localAddress ? 1000 : 3000);
 
       try {
         // Tentative de connexion
-        await fetch(url, {
+        const response = await fetch(url, {
           method: 'HEAD',
           signal: controller.signal,
         });
 
         // Si on arrive ici, la connexion a réussi
         clearTimeout(timeoutId);
-        return true;
+        return ![502, 503, 504].includes(response.status);
       } catch (error) {
         clearTimeout(timeoutId);
 

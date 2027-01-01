@@ -21,9 +21,11 @@ export interface UpdateInfo {
 }
 
 export interface SecureStore {
+  get(key: 'nasMacAddress' | 'gatewayMacAddress'): string | undefined;
   get(key: 'auth'): Auth | null;
   get(key: 'windowState'): WindowState | null;
   set(key: 'auth', value: Auth): void;
+  set(key: 'nasMacAddress' | 'gatewayMacAddress', value: string): void;
   set(key: 'windowState', value: WindowState): void;
 }
 

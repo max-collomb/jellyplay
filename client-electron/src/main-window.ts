@@ -4,7 +4,7 @@ import { ctx } from './context.js';
 import { setupCouchMode } from './couch-mode.js';
 import { secureStore } from './secure-store.js';
 
-export async function createWindow(url: string): Promise<BrowserWindow> {
+export async function createWindow(): Promise<BrowserWindow> {
   // Obtenir la configuration de la fenêtre
   ctx.windowState = secureStore.get('windowState');
 
@@ -29,9 +29,7 @@ export async function createWindow(url: string): Promise<BrowserWindow> {
     mainWindow.maximize();
   }
 
-  mainWindow.loadURL(url);
-
-  mainWindow.title = `Jellyplay Electron client v${app.getVersion()} - ${url}`;
+  mainWindow.title = `Jellyplay Electron client v${app.getVersion()}`;
 
   // on attends avant d'afficher la fenêtre pour éviter un clignotement
   mainWindow.once('ready-to-show', () => mainWindow?.show());
